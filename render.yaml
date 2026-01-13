@@ -7,6 +7,8 @@ services:
     envVars:
       - key: UPLOAD_FOLDER
         value: /var/data/uploads
+      - key: PYTHON_VERSION
+        value: 3.12.5
     disk:
       name: vta-data
       mountPath: /var/data

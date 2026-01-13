@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Template</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <div class="quiz-header">
+            <h1>{{ quiz.title or 'Quiz Title' }}</h1>
+            <p><strong>Course:</strong> {{ quiz.course_name or 'Course Name' }}</p>
+            <p><strong>Total Marks:</strong> {{ quiz.marks or 'N/A' }}</p>
+        </div>
+        
+        <div class="quiz-content">
+            {% if questions %}
+                {% for question in questions %}
+                <div class="question">
+                    <h3>Question {{ loop.index }}:</h3>
+                    <p>{{ question.text }}</p>
+                    <p><em>Marks: {{ question.marks or 1 }}</em></p>
+                    
+                    {% if question.options %}
+                    <div class="options">
+                        {% for option in question.options %}
+                        <div class="option">
+                            <input type="radio" name="q{{ question.id }}" value="{{ option }}" id="q{{ question.id }}_{{ loop.index }}">
+                            <label for="q{{ question.id }}_{{ loop.index }}">{{ option }}</label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="question">
+                    <h3>Question 1:</h3>
+                    <p>Sample question text will appear here.</p>
+                    <p><em>Marks: 5</em></p>
+                </div>
+                
+                <div class="question">
+                    <h3>Question 2:</h3>
+                    <p>Another sample question text will appear here.</p>
+                    <p><em>Marks: 5</em></p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,28 @@
+Question 1: Differentiate between supervised, unsupervised, and reinforcement learning using the examples provided in the text. [7 marks]
+
+Answer: According to the provided document, Machine Learning (ML) can be categorized into several types based on how the model learns from data or experience. Here is a comprehensive comparison:
+
+Summary of Machine Learning Types:
+
+Learning Type | Input Data | Goal | Method | Example from Text
+Supervised Learning | Labeled data (input-output pairs) | Learn relationship between input and output | Pattern recognition from labeled examples | Classifying dog breeds based on labeled pictures
+Unsupervised Learning | Unlabeled data | Discover hidden patterns | Pattern discovery without labels | Clustering customers based on purchasing behavior
+Reinforcement Learning | Environment interaction | Learn optimal actions through rewards/penalties | Trial and error with feedback | AI agent learning to play games
+
+Key Characteristics:
+
+Type | Data Requirement | Learning Process | Output | Application Domain
+Supervised | Labeled examples | Pattern recognition from examples | Predictive model | Classification, Regression
+Unsupervised | Raw data only | Pattern discovery | Hidden structures | Clustering, Association
+Reinforcement | Environment feedback | Trial and improvement | Optimal strategy | Game playing, Robotics
+
+Detailed Comparison:
+
+Aspect | Supervised Learning | Unsupervised Learning | Reinforcement Learning
+Goal | Predict labels for new data | Discover hidden patterns | Maximize cumulative reward
+Training Data | Input-output pairs | Input data only | Environment interactions
+Learning Method | Pattern matching | Structure discovery | Trial and error
+Evaluation | Accuracy on test data | Cluster quality metrics | Cumulative reward
+Examples | Email spam detection | Customer segmentation | Game playing AI
+
+This comprehensive analysis shows the fundamental differences between these three major paradigms in machine learning, each serving different purposes and requiring different approaches to problem-solving.

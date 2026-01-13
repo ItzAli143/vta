@@ -1,0 +1,4347 @@
+{% extends "base.html" %}
+
+{% block title %}{{ current_user.department if current_user.__class__.__name__ == 'Superuser' else 'Superuser' }} - Virtual Teaching Smart Assistant{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2><i class="fas fa-tachometer-alt"></i> {{ current_user.department if current_user.__class__.__name__ == 'Superuser' else 'Superuser' }}</h2>
+                    <p class="text-muted">Welcome back, {{ current_user.name }}!</p>
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                    <div class="notification-container position-relative">
+                        <button id="notificationIcon" class="btn btn-outline-primary notification-icon" title="Notifications">
+                            <i class="fas fa-bell"></i>
+                            <span id="notificationBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger notification-badge-hidden">
+                                <span id="notificationCount">0</span>
+                            </span>
+                        </button>
+                    </div>
+                    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addTeacherModal">
+                        <i class="fas fa-user-plus"></i> Add Teacher
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Toast Notification Container -->
+    <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1055;">
+        <div id="successToast" class="toast align-items-center text-white bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body">
+                    <i class="fas fa-check-circle me-2"></i>
+                    <span id="successMessage"></span>
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        </div>
+        
+        <div id="errorToast" class="toast align-items-center text-white bg-danger border-0" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body">
+                    <i class="fas fa-exclamation-circle me-2"></i>
+                    <span id="errorMessage"></span>
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        </div>
+        
+        <div id="confirmToast" class="toast align-items-center text-white bg-warning border-0" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex flex-column">
+                <div class="toast-body">
+                    <i class="fas fa-question-circle me-2"></i>
+                    <span id="confirmMessage"></span>
+                </div>
+                <div class="d-flex justify-content-end p-2 pt-0">
+                    <button type="button" class="btn btn-sm btn-light me-2" id="confirmOk">OK</button>
+                    <button type="button" class="btn btn-sm btn-outline-light" id="confirmCancel" data-bs-dismiss="toast">Cancel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-lg-2 col-md-4 col-sm-6 mb-3">
+            <div class="card text-white customizable-card" id="teachersCard" style="background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4>{{ teachers|length }}</h4>
+                            <p class="mb-0">Total Teachers</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-chalkboard-teacher fa-2x"></i>
+                        </div>
+                    </div>
+                    <div class="color-indicator">
+                        <i class="fas fa-palette" style="font-size: 0.8rem; opacity: 0.7;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-2 col-md-4 col-sm-6 mb-3">
+            <div class="card text-white customizable-card" id="studentsCard" style="background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%);">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4>{{ students|length }}</h4>
+                            <p class="mb-0">Total Students</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-user-graduate fa-2x"></i>
+                        </div>
+                    </div>
+                    <div class="color-indicator">
+                        <i class="fas fa-palette" style="font-size: 0.8rem; opacity: 0.7;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-2 col-md-4 col-sm-6 mb-3">
+            <div class="card text-white customizable-card" id="coursesCard" style="background: linear-gradient(135deg, #6f42c1 0%, #5a2d91 100%);">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4>{{ assigned_courses|length }}</h4>
+                            <p class="mb-0">Assigned Courses</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-book-open fa-2x"></i>
+                        </div>
+                    </div>
+                    <div class="color-indicator">
+                        <i class="fas fa-palette" style="font-size: 0.8rem; opacity: 0.7;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-2 col-md-4 col-sm-6 mb-3">
+            <div class="card text-white customizable-card" id="quizzesCard" style="background: linear-gradient(135deg, #17a2b8 0%, #117a8b 100%);">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 id="totalQuizzes">0</h4>
+                            <p class="mb-0">Verified Students</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-question-circle fa-2x"></i>
+                        </div>
+                    </div>
+                    <div class="color-indicator">
+                        <i class="fas fa-palette" style="font-size: 0.8rem; opacity: 0.7;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-2 col-md-4 col-sm-6 mb-3">
+            <div class="card text-white customizable-card" id="documentsCard" style="background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%);">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 id="totalDocuments">0</h4>
+                            <p class="mb-0">Pending Verifications</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-file-alt fa-2x"></i>
+                        </div>
+                    </div>
+                    <div class="color-indicator">
+                        <i class="fas fa-palette" style="font-size: 0.8rem; opacity: 0.7;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Main Content with Sidebar -->
+    <div class="row">
+        <!-- Left Sidebar -->
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-header">
+                    <h6><i class="fas fa-bars"></i> Navigation</h6>
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush">
+                        <button class="list-group-item list-group-item-action active" id="teachers-nav" onclick="showSection('teachers')">
+                            <i class="fas fa-chalkboard-teacher"></i> Teachers
+                        </button>
+                        <button class="list-group-item list-group-item-action" id="assigned-courses-nav" onclick="showSection('assigned-courses')">
+                            <i class="fas fa-book-open"></i> Assigned Courses
+                        </button>
+                        <button class="list-group-item list-group-item-action" id="assign-course-nav" onclick="showSection('assign-course')">
+                            <i class="fas fa-plus-circle"></i> Assign Course
+                        </button>
+                        <button class="list-group-item list-group-item-action" id="students-nav" onclick="showSection('students')">
+                            <i class="fas fa-user-graduate"></i> Students
+                        </button>
+                        <button class="list-group-item list-group-item-action" id="students-challans-nav" onclick="showSection('students-challans')">
+                            <i class="fas fa-receipt"></i> Students Challans
+                        </button>
+                        <button class="list-group-item list-group-item-action" id="verified-students-nav" onclick="showSection('verified-students')">
+                            <i class="fas fa-check-circle"></i> Verified Students
+                        </button>
+                        <button class="list-group-item list-group-item-action" id="activities-nav" onclick="showSection('activities')">
+                            <i class="fas fa-chart-line"></i> Activities
+                        </button>
+                        <button class="list-group-item list-group-item-action" id="announcement-nav" onclick="showSection('announcement')">
+                            <i class="fas fa-bullhorn"></i> Announcement
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Content Area -->
+        <div class="col-md-9">
+            <div class="content-sections">
+                <!-- Teachers Section -->
+                <div class="content-section active" id="teachers">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5><i class="fas fa-chalkboard-teacher"></i> Teachers Management</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table teacher-table" id="teachersTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Profile</th>
+                                            <th>ID</th>
+                                            <th>Name</th>
+                                            <th>Email</th>
+                                            <th>Password</th>
+                                            <th>Students</th>
+                                            <th>Created</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for teacher in teachers %}
+                                        <tr id="teacher-row-{{ teacher.id }}">
+                                            <td>
+                                                <div class="profile-picture-container">
+                                                    {% if teacher.profile_picture %}
+                                                        <img src="{{ url_for('uploaded_file', filename=teacher.profile_picture) }}" 
+                                                             alt="Profile Picture" class="profile-picture-small clickable-profile" 
+                                                             id="teacher-profile-{{ teacher.id }}"
+                                                             data-url="{{ url_for('uploaded_file', filename=teacher.profile_picture) }}"
+                                                             data-name="{{ teacher.name }}"
+                                                             onclick="showProfilePictureModal(this.dataset.url, this.dataset.name)">
+
+
+                                                    {% else %}
+                                                        <div class="default-profile-picture clickable-profile" id="teacher-profile-{{ teacher.id }}" 
+                                                             style="cursor: pointer;"
+                                                             data-url=""
+                                                             data-name="{{ teacher.name }}"
+                                                             onclick="showProfilePictureModal(this.dataset.url, this.dataset.name)">
+                                                            <i class="fas fa-user"></i>
+                                                        </div>
+                                                    {% endif %}
+                                                </div>
+                                            </td>
+                                            <td><span class="teacher-id-badge">{{ teacher.teacher_id if teacher.teacher_id else teacher.id }}</span></td>
+                                            <td><strong>{{ teacher.name }}</strong></td>
+                                            <td>{{ teacher.email }}</td>
+                                            <td>
+                                                <div class="password-container">
+                                                    <span class="password-display" id="password-{{ teacher.id }}" data-password="{{ teacher.plain_password if teacher.plain_password else 'N/A' }}">••••••••</span>
+                                                    <button class="btn btn-sm btn-outline-secondary ms-2" onclick="togglePassword(this)">
+                                                        <i class="fas fa-eye"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <span class="student-count-badge {% if not teacher.student_count %}empty{% endif %}">
+                                                    {{ teacher.student_count if teacher.student_count else 0 }}
+                                                </span>
+                                            </td>
+                                            <td>{{ teacher.created_at.strftime('%Y-%m-%d') if teacher.created_at else 'N/A' }}</td>
+                                            <td>
+                                                <div class="teacher-actions">
+                                                    <button class="btn btn-sm btn-info" onclick="editTeacher('{{ teacher.id }}')">
+                                                        <i class="fas fa-edit"></i>
+                                                    </button>
+                                                    <button class="btn btn-sm btn-danger" onclick="deleteTeacher('{{ teacher.id }}', '{{ teacher.name }}')">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Assigned Courses Section -->
+                <div class="content-section" id="assigned-courses" style="display: none;">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5><i class="fas fa-book-open"></i> Assigned Courses</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="mainAssignedCoursesList">
+                                <!-- Assigned courses will be loaded dynamically -->
+                                <div class="text-center py-4">
+                                    <i class="fas fa-spinner fa-spin fa-2x text-muted mb-3"></i>
+                                    <p class="text-muted">Loading assigned courses...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Assign Course Section -->
+                <div class="content-section" id="assign-course" style="display: none;">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5><i class="fas fa-book-open"></i> Assign Course to Teacher</h5>
+                        </div>
+                        <div class="card-body">
+                            <form id="assignCourseForm">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="courseName" class="form-label">Course Name</label>
+                                            <input type="text" class="form-control" id="courseName" name="course_name" required placeholder="e.g., Computer Vision, Deep Learning">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="sessionSelect" class="form-label">Session</label>
+                                            <select class="form-select" id="sessionSelect" name="session" required>
+                                                <option value="">Select Session</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="teacherSelect" class="form-label">Teacher</label>
+                                            <select class="form-select" id="teacherSelect" name="teacher_id" required disabled>
+                                                <option value="">Select Teacher</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="studentsSelect" class="form-label">Students</label>
+                                            <div class="form-check mb-2">
+                                                <input class="form-check-input" type="checkbox" id="selectAllStudents">
+                                                <label class="form-check-label" for="selectAllStudents">
+                                                    Select All Students
+                                                </label>
+                                            </div>
+                                            <div id="studentsContainer" class="border rounded p-2" style="max-height: 200px; overflow-y: auto; display: none;">
+                                                <!-- Students will be populated here -->
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="text-end">
+                                    <button type="submit" class="btn btn-primary" id="assignCourseBtn" disabled>
+                                        <i class="fas fa-check"></i> Assign Course
+                                    </button>
+                                </div>
+                            </form>
+                            
+                            <!-- Assigned Courses List -->
+            <hr class="my-4">
+            <h6><i class="fas fa-list"></i> Assigned Courses</h6>
+            <div id="assignedCoursesList">
+                {% if assigned_courses %}
+                    {% for course_data in assigned_courses %}
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="card-title mb-1">
+                                        <i class="fas fa-book-open text-primary"></i> 
+                                        {{ course_data.CourseAssignment.course_name }}
+                                    </h6>
+                                    <p class="card-text mb-1">
+                                        <small class="text-muted">
+                                            <i class="fas fa-calendar"></i> Session: {{ course_data.CourseAssignment.session }}
+                                        </small>
+                                    </p>
+                                    <p class="card-text mb-1">
+                                        <small class="text-muted">
+                                            <i class="fas fa-chalkboard-teacher"></i> Teacher: {{ course_data.teacher_name }}
+                                        </small>
+                                    </p>
+                                    <p class="card-text mb-0">
+                                        <small class="text-muted">
+                                            <i class="fas fa-users"></i> Students: {{ course_data.student_count }}
+                                        </small>
+                                    </p>
+                                </div>
+                                <div>
+                                    <button class="btn btn-sm btn-outline-info me-2"
+                                            data-course-id="{{ course_data.CourseAssignment.id }}"
+                                            data-course-name="{{ course_data.CourseAssignment.course_name | e }}"
+                                            data-session="{{ course_data.CourseAssignment.session | e }}"
+                                            data-teacher-name="{{ course_data.teacher_name | e }}"
+                                            onclick="openEditCourseModalFromButton(this)">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-danger" onclick="deleteCourseAssignment('{{ course_data.CourseAssignment.id }}')">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center text-muted">
+                        <i class="fas fa-book fa-2x mb-2"></i>
+                        <p>No courses assigned yet.</p>
+                    </div>
+                {% endif %}
+            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="content-section" id="announcement" style="display: none;">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5><i class="fas fa-bullhorn"></i> Create Announcement</h5>
+                        </div>
+                        <div class="card-body">
+                            <form id="announcementForm">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="announcementTitle" class="form-label">Title (optional)</label>
+                                            <input type="text" class="form-control" id="announcementTitle" placeholder="e.g., Meeting Notice">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="announcementTarget" class="form-label">Target</label>
+                                            <select class="form-select" id="announcementTarget" required>
+                                                <option value="">Select Target</option>
+                                                <option value="teachers">Teachers</option>
+                                                <option value="students">Students</option>
+                                                <option value="all">All</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="announcementDepartment" class="form-label">Department</label>
+                                            <input type="text" class="form-control" id="announcementDepartment" value="{{ current_user.department }}">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="announcementHod" class="form-label">HOD Name</label>
+                                            <input type="text" class="form-control" id="announcementHod" value="{{ current_user.name }}">
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="announcementContent" class="form-label">Formal Announcement</label>
+                                    <textarea class="form-control" id="announcementContent" rows="6" placeholder="Write formal announcement..." required></textarea>
+                                </div>
+                                <div class="text-end">
+                                    <button type="submit" class="btn btn-primary"><i class="fas fa-paper-plane me-1"></i>Announce</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Students Section -->
+                <div class="content-section" id="students" style="display: none;">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5><i class="fas fa-user-graduate"></i> Students Management</h5>
+                        </div>
+                        <div class="card-body">
+                            {% set sessions = students|groupby('session')|list %}
+                            {% if sessions %}
+                                {% for session, session_students in sessions %}
+                                <div class="mb-4">
+                                    <h6 class="text-primary mb-3">
+                                        <i class="fas fa-calendar-alt"></i> Session: {{ session }}
+                                        <span class="badge bg-primary ms-2">{{ session_students|list|length }} students</span>
+                                    </h6>
+                                    <div class="table-responsive">
+                                        <table class="table table-striped table-hover">
+                                            <thead class="table-dark">
+                                                <tr>
+                                                    <th>Student ID</th>
+                                                    <th>Name</th>
+                                                    <th>Roll No</th>
+                                                    <th>Password</th>
+                                                    <th>Created</th>
+                                                    <th>Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {% for student in session_students %}
+                                                <tr id="student-row-{{ student.id }}">
+                                                    <td>
+                                                        <div class="d-flex align-items-center">
+                                                            {% if student.profile_picture %}
+                                                <img src="{{ url_for('uploaded_file', filename=student.profile_picture) }}" 
+                                                     alt="Profile Picture" 
+                                                     class="rounded-circle me-2 border border-2 border-primary clickable-profile" 
+                                                     style="width: 32px; height: 32px; object-fit: cover; cursor: pointer;"
+                                                     data-url="{{ url_for('uploaded_file', filename=student.profile_picture) }}"
+                                                     data-name="{{ student.name }}"
+                                                     onclick="showStudentProfilePictureModal(this.dataset.url, this.dataset.name)">
+                                            {% else %}
+                                                <div class="rounded-circle me-2 border border-2 border-secondary bg-light d-flex align-items-center justify-content-center clickable-profile" 
+                                                     style="width: 32px; height: 32px; cursor: pointer;"
+                                                     data-url=""
+                                                     data-name="{{ student.name }}"
+                                                     onclick="showStudentProfilePictureModal(this.dataset.url, this.dataset.name)">
+                                                    <i class="fas fa-user text-secondary" style="font-size: 0.8rem;"></i>
+                                                </div>
+                                            {% endif %}
+                                                            <span class="badge bg-info">{{ student.student_id }}</span>
+                                                        </div>
+                                                    </td>
+                                                    <td>{{ student.name }}</td>
+                                                    <td>{{ student.roll_no }}</td>
+                                                    <td>
+                                                        <div class="password-container d-flex align-items-center justify-content-start">
+                                                            <span class="password-display me-2" id="password-{{ student.id }}" data-password="{{ student.plain_password if student.plain_password else 'N/A' }}">••••••••</span>
+                                                            <button class="btn btn-xs btn-outline-secondary p-1" onclick="togglePassword(this)" style="font-size: 0.7rem; line-height: 1;">
+                                                                <i class="fas fa-eye"></i>
+                                                            </button>
+                                                        </div>
+                                                    </td>
+                                                    <td>{{ student.created_at.strftime('%Y-%m-%d') }}</td>
+                                                    <td>
+                                                        <button class="btn btn-sm btn-outline-info me-2 edit-student-superuser-btn" type="button" title="Edit"
+                                                                data-student-id="{{ student.id }}"
+                                                                data-student-name="{{ student.name }}"
+                                                                data-student-roll="{{ student.roll_no }}">
+                                                            <i class="fas fa-edit"></i>
+                                                        </button>
+                                                        <button class="btn btn-sm btn-outline-danger delete-student-superuser-btn" 
+                                                                data-student-id="{{ student.id }}" 
+                                                                data-student-name="{{ student.name }}"
+                                                                data-student-roll="{{ student.roll_no }}">
+                                                            <i class="fas fa-trash-alt"></i>
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            {% else %}
+                                <div class="text-center py-5">
+                                    <i class="fas fa-user-graduate fa-3x text-muted mb-3"></i>
+                                    <h5 class="text-muted">No Students Found</h5>
+                                    <p class="text-muted">Click "Add Student" to add your first student.</p>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Students Challans Section -->
+                <div class="content-section" id="students-challans" style="display: none;">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5><i class="fas fa-receipt"></i> Students Challans</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="challansLoading" class="text-center">
+                                <div class="spinner-border" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                                <p class="mt-2">Loading challans...</p>
+                            </div>
+                            <div id="challansContent" style="display: none;">
+                                <div id="sessionChallansContainer">
+                                    <!-- Session-wise challans will be loaded here -->
+                                </div>
+                                <div id="noChallans" class="text-center text-muted" style="display: none;">
+                                    <i class="fas fa-receipt fa-3x mb-3"></i>
+                                    <p>No challans uploaded yet.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Verified Students Section -->
+                <div class="content-section" id="verified-students" style="display: none;">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5><i class="fas fa-check-circle"></i> Verified Students</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="verifiedStudentsLoading" class="text-center">
+                                <div class="spinner-border" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                                <p class="mt-2">Loading verified students...</p>
+                            </div>
+                            <div id="verifiedStudentsContent" style="display: none;">
+                                <div id="verifiedStudentsSessionsContainer">
+                                    <!-- Session-wise verified students will be loaded here -->
+                                </div>
+                                <div id="noVerifiedStudents" class="text-center text-muted" style="display: none;">
+                                    <i class="fas fa-user-check fa-3x mb-3"></i>
+                                    <p>No verified students yet.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Assignment Submissions Section -->
+
+                <!-- Activities Section -->
+                <div class="content-section" id="activities" style="display: none;">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5><i class="fas fa-chart-line"></i> System Activities</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="activitiesContainer">
+                                <div class="text-center">
+                                    <button class="btn btn-primary" onclick="loadActivities()">
+                                        <i class="fas fa-sync"></i> Load Activities
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- API Configuration Section -->
+                <div class="content-section" id="api-config" style="display: none;">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5><i class="fas fa-cog"></i> API Configuration</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <div class="alert alert-info">
+                                        <i class="fas fa-info-circle"></i>
+                                        <strong>AI Service Configuration</strong><br>
+                                        This system now uses Google's Gemini AI for quiz generation, chat functionality, and document summarization.
+                                    </div>
+                                    
+                                    <div class="card">
+                                        <div class="card-header bg-primary text-white">
+                                            <h6 class="mb-0"><i class="fas fa-key"></i> Gemini API Configuration</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="mb-3">
+                                                <label class="form-label"><strong>API Key Status:</strong></label>
+                                                <div id="apiKeyStatus">
+                                                    {% set gemini_api_key = config.get('GEMINI_API_KEY') or '' %}
+                                                    {% if gemini_api_key and gemini_api_key != 'your-gemini-api-key-here' %}
+                                                        <span class="badge bg-success">
+                                                            <i class="fas fa-check-circle"></i> Configured
+                                                        </span>
+                                                        <small class="text-muted d-block mt-1">
+                                                            Key: {{ gemini_api_key[:8] }}...{{ gemini_api_key[-4:] if gemini_api_key|length > 12 else gemini_api_key }}
+                                                        </small>
+                                                    {% else %}
+                                                        <span class="badge bg-warning">
+                                                            <i class="fas fa-exclamation-triangle"></i> Not Configured
+                                                        </span>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                            
+                                            <div class="mb-3">
+                                                <label class="form-label"><strong>Environment Variable:</strong></label>
+                                                <code>GEMINI_API_KEY</code>
+                                            </div>
+                                            
+                                            <div class="alert alert-warning">
+                                                <i class="fas fa-exclamation-triangle"></i>
+                                                <strong>Important:</strong> To enable AI features, you need to:
+                                                <ol class="mb-0 mt-2">
+                                                    <li>Get a Gemini API key from <a href="https://makersuite.google.com/app/apikey" target="_blank">Google AI Studio</a></li>
+                                                    <li>Add it to your <code>.env</code> file as <code>GEMINI_API_KEY=your_api_key_here</code></li>
+                                                    <li>Restart the application</li>
+                                                </ol>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-4">
+                                    <div class="card">
+                                        <div class="card-header bg-success text-white">
+                                            <h6 class="mb-0"><i class="fas fa-robot"></i> AI Features</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <ul class="list-unstyled mb-0">
+                                                <li class="mb-2">
+                                                    <i class="fas fa-question-circle text-primary"></i>
+                                                    <strong>Quiz Generation</strong><br>
+                                                    <small class="text-muted">AI-powered quiz creation from documents</small>
+                                                </li>
+                                                <li class="mb-2">
+                                                    <i class="fas fa-comments text-info"></i>
+                                                    <strong>Chat Assistant</strong><br>
+                                                    <small class="text-muted">Student Q&A with document context</small>
+                                                </li>
+                                                <li class="mb-0">
+                                                    <i class="fas fa-file-alt text-warning"></i>
+                                                    <strong>Document Summary</strong><br>
+                                                    <small class="text-muted">Automatic text summarization</small>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Teacher Modal -->
+<div class="modal fade" id="addTeacherModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-user-plus"></i> Add New Teacher
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="addTeacherForm">
+                <div class="modal-body">
+                    <!-- Department Info and Teacher ID Preview -->
+                    <div class="alert alert-info mb-3">
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <div>
+                                <strong>Department:</strong> {{ current_user.department }}<br>
+                                <strong>Next Teacher ID:</strong> <span id="teacherIdPreview" class="badge bg-primary">{{ current_user.department[:2]|upper }}-T##</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="teacherName" class="form-label">Full Name</label>
+                        <input type="text" class="form-control" id="teacherName" name="name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="teacherEmail" class="form-label">Email Address</label>
+                        <input type="email" class="form-control" id="teacherEmail" name="email" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="teacherPassword" class="form-label">Password</label>
+                        <div class="input-group">
+                            <input type="password" class="form-control" id="teacherPassword" name="password" required>
+                            <button type="button" class="btn btn-outline-secondary" id="generateTeacherPasswordBtn" title="Generate secure password">
+                                <i class="fas fa-key"></i> Generate
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> Add Teacher
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Teacher ID Success Modal -->
+<div class="modal fade" id="teacherSuccessModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-check-circle"></i> Teacher Added Successfully!
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center">
+                <div class="mb-4">
+                    <i class="fas fa-user-check text-success" style="font-size: 4rem;"></i>
+                </div>
+                <h4 class="mb-3" id="successTeacherName"></h4>
+                <div class="alert alert-success">
+                    <h5 class="mb-2">
+                        <i class="fas fa-id-card me-2"></i>Teacher Login ID
+                    </h5>
+                    <div class="display-6 fw-bold text-primary" id="successTeacherId"></div>
+                    <small class="text-muted">Use this ID to login to the system</small>
+                </div>
+                <div class="row text-start">
+                    <div class="col-6">
+                        <strong>Email:</strong><br>
+                        <span id="successTeacherEmail" class="text-muted"></span>
+                    </div>
+                    <div class="col-6">
+                        <strong>Department:</strong><br>
+                        <span class="text-muted">{{ current_user.department }}</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-success" data-bs-dismiss="modal">
+                    <i class="fas fa-check"></i> Got it!
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Student Modal -->
+<div class="modal fade" id="addStudentSuperuserModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-user-graduate"></i> Add New Student
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="addStudentSuperuserForm">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="studentName" class="form-label">Student Name</label>
+                        <input type="text" class="form-control" id="studentName" name="name" required>
+                        <div class="invalid-feedback">Please enter a valid student name.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="studentRollNo" class="form-label">Roll No</label>
+                        <input type="text" class="form-control" id="studentRollNo" name="roll_no" required>
+                        <div class="invalid-feedback">Please enter a valid roll number.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="studentPassword" class="form-label">Password</label>
+                        <div class="input-group">
+                            <input type="password" class="form-control" id="studentPassword" name="password" required minlength="6">
+                            <button type="button" class="btn btn-outline-secondary" id="generatePasswordBtn">
+                                <i class="fas fa-random"></i> Generate
+                            </button>
+                        </div>
+                        <div class="invalid-feedback">Password must be at least 6 characters long.</div>
+                        <div class="form-text">Minimum 6 characters required</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="studentSession" class="form-label">Session</label>
+                        <input type="text" class="form-control" id="studentSession" name="session" placeholder="e.g., 2021-2025 or 2022-2026" required pattern="^\d{4}-\d{4}$">
+                        <div class="invalid-feedback">Please enter a valid session format (e.g., 2021-2025).</div>
+                        <div class="form-text">Enter the academic session (e.g., 2021-2025)</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> Add Student
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Teacher Confirmation Modal -->
+<div class="modal fade" id="deleteTeacherModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-exclamation-triangle"></i> Confirm Teacher Deletion
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="text-center mb-3">
+                    <i class="fas fa-user-times fa-3x text-danger"></i>
+                </div>
+                <p class="text-center">
+                    Are you sure you want to delete teacher <strong id="deleteTeacherName"></strong>?
+                </p>
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <strong>Warning:</strong> This action cannot be undone. The teacher will be permanently removed from the system.
+                </div>
+                <div id="deleteTeacherError" class="alert alert-danger d-none">
+                    <i class="fas fa-times-circle"></i>
+                    <span id="deleteTeacherErrorMessage"></span>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times"></i> Cancel
+                </button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteTeacher">
+                    <i class="fas fa-trash"></i> Delete Teacher
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Teacher Modal -->
+<div class="modal fade" id="editTeacherModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-user-edit"></i> Edit Teacher
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="editTeacherForm">
+                <div class="modal-body">
+                    <input type="hidden" id="editTeacherId">
+                    <div class="mb-3">
+                        <label for="editTeacherName" class="form-label">Full Name</label>
+                        <input type="text" class="form-control" id="editTeacherName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editTeacherEmail" class="form-label">Email Address</label>
+                        <input type="email" class="form-control" id="editTeacherEmail" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editTeacherPassword" class="form-label">Password</label>
+                        <input type="text" class="form-control" id="editTeacherPassword" placeholder="Leave blank to keep current">
+                        <div class="form-text">Enter a new password only if you want to change it.</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Student Confirmation Modal -->
+<div class="modal fade" id="deleteStudentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-exclamation-triangle"></i> Confirm Student Deletion
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="text-center mb-3">
+                    <i class="fas fa-user-graduate-slash fa-3x text-danger"></i>
+                </div>
+                <p class="text-center">
+                    Are you sure you want to delete student <strong id="deleteStudentName"></strong> 
+                    (Roll: <strong id="deleteStudentRoll"></strong>)?
+                </p>
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <strong>Warning:</strong> This action cannot be undone. The student and all their data (quiz results, chat history, etc.) will be permanently removed from the system.
+                </div>
+                <div id="deleteStudentError" class="alert alert-danger d-none">
+                    <i class="fas fa-times-circle"></i>
+                    <span id="deleteStudentErrorMessage"></span>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times"></i> Cancel
+                </button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteStudent">
+                    <i class="fas fa-trash"></i> Delete Student
+                </button>
+            </div>
+</div>
+</div>
+</div>
+
+<!-- Edit Student Modal -->
+<div class="modal fade" id="editStudentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-user-edit"></i> Edit Student
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="editStudentForm">
+                <div class="modal-body">
+                    <input type="hidden" id="editStudentId">
+                    <div class="mb-3">
+                        <label for="editStudentName" class="form-label">Student Name</label>
+                        <input type="text" class="form-control" id="editStudentName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editStudentRoll" class="form-label">Roll No</label>
+                        <input type="text" class="form-control" id="editStudentRoll" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editStudentPassword" class="form-label">Password</label>
+                        <input type="text" class="form-control" id="editStudentPassword" placeholder="Leave blank to keep current">
+                        <div class="form-text">Enter a new password only if you want to change it.</div>
+                    </div>
+                    <div id="editStudentError" class="alert alert-danger d-none">
+                        <span id="editStudentErrorMessage"></span>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    </div>
+
+<!-- Delete Student Superuser Confirmation Modal -->
+<div class="modal fade" id="deleteStudentSuperuserModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-exclamation-triangle"></i> Confirm Student Deletion
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="text-center mb-3">
+                    <i class="fas fa-user-graduate fa-3x text-danger"></i>
+                </div>
+                <p class="text-center">
+                    Are you sure you want to delete student <strong id="deleteStudentSuperuserName"></strong> 
+                    (Roll: <strong id="deleteStudentSuperuserRoll"></strong>)?
+                </p>
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <strong>Warning:</strong> This action cannot be undone. The student and all their data (quiz results, chat history, etc.) will be permanently removed from the system.
+                </div>
+                <div id="deleteStudentSuperuserError" class="alert alert-danger d-none">
+                    <i class="fas fa-times-circle"></i>
+                    <span id="deleteStudentSuperuserErrorMessage"></span>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times"></i> Cancel
+                </button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteStudentSuperuser">
+                    <i class="fas fa-trash"></i> Delete Student
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Course Assignment Confirmation Modal -->
+<div class="modal fade" id="deleteCourseAssignmentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-exclamation-triangle"></i> Confirm Course Assignment Deletion
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="text-center mb-3">
+                    <i class="fas fa-book-open fa-3x text-danger"></i>
+                </div>
+                <p class="text-center">
+                    Are you sure you want to delete the course assignment for <strong id="deleteCourseAssignmentName"></strong>?
+                </p>
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <strong>Warning:</strong> This action cannot be undone. The course assignment will be permanently removed from the system.
+                </div>
+                <div id="deleteCourseAssignmentError" class="alert alert-danger d-none">
+                    <i class="fas fa-times-circle"></i>
+                    <span id="deleteCourseAssignmentErrorMessage"></span>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times"></i> Cancel
+                </button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteCourseAssignment">
+                    <i class="fas fa-trash-alt"></i> Delete Assignment
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+
+<div class="modal fade" id="editCourseAssignmentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="fas fa-book-open"></i> Edit Course Assignment</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="editCourseAssignmentForm">
+                <div class="modal-body">
+                    <input type="hidden" id="editCourseId">
+                    <div class="mb-3">
+                        <label for="editCourseName" class="form-label">Course Name</label>
+                        <input type="text" class="form-control" id="editCourseName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editSessionSelect" class="form-label">Session</label>
+                        <select class="form-select" id="editSessionSelect" required>
+                            <option value="">Select Session</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editTeacherSelect" class="form-label">Teacher</label>
+                        <select class="form-select" id="editTeacherSelect" required>
+                            <option value="">Select Teacher</option>
+                        </select>
+                    </div>
+                    <div id="editCourseError" class="alert alert-danger d-none">
+                        <span id="editCourseErrorMessage"></span>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times"></i> Cancel
+                    </button>
+                    <button type="submit" class="btn btn-primary" id="saveCourseEditBtn">
+                        <i class="fas fa-save"></i> Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addCourseStudentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="fas fa-user-plus"></i> Add Verified Student</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2"><strong id="addCourseStudentModalCourseName"></strong></p>
+                <div class="mb-3">
+                    <label class="form-label">Verified students (not enrolled)</label>
+                    <select class="form-select" id="verifiedStudentSelect">
+                        <option value="">Loading...</option>
+                    </select>
+                </div>
+                <div id="noEligibleStudentsMessage" class="text-muted" style="display:none;">No eligible verified students.</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-success" id="addStudentToCourseBtn">
+                    <i class="fas fa-plus"></i> Add to Course
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<style>
+/* Professional delete button styling */
+.delete-student-btn {
+    background: linear-gradient(135deg, #dc3545, #c82333);
+    border: none;
+    border-radius: 6px;
+    padding: 8px 12px;
+    color: white;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 4px rgba(220, 53, 69, 0.2);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.delete-student-btn:hover {
+    background: linear-gradient(135deg, #c82333, #a71e2a);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(220, 53, 69, 0.3);
+    color: white;
+}
+
+.delete-student-btn:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 4px rgba(220, 53, 69, 0.2);
+}
+
+.delete-student-btn:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.25);
+}
+
+.delete-student-btn i {
+    font-size: 12px;
+}
+
+/* Actions column styling */
+.actions-column {
+    width: 100px;
+    text-align: center;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .delete-student-btn {
+        padding: 6px 10px;
+        font-size: 12px;
+    }
+    
+    .delete-student-btn i {
+        font-size: 11px;
+    }
+}
+
+/* Modal styling enhancements */
+.modal-header.bg-danger {
+    background: linear-gradient(135deg, #dc3545, #c82333) !important;
+}
+
+/* Edit Teacher modal header color */
+#editTeacherModal .modal-header {
+    background: #6DD5FA !important;
+}
+
+/* Add Verified Student modal header color */
+#addCourseStudentModal .modal-header {
+    background: #6DD5FA !important;
+}
+
+#editCourseAssignmentModal .modal-header {
+    background: #6DD5FA !important;
+}
+
+#editStudentModal .modal-header {
+    background: #6DD5FA !important;
+}
+
+.btn-danger {
+    background: linear-gradient(135deg, #dc3545, #c82333);
+    border: none;
+    transition: all 0.3s ease;
+}
+
+.btn-danger:hover {
+    background: linear-gradient(135deg, #c82333, #a71e2a);
+    transform: translateY(-1px);
+}
+
+/* Professional Password Toggle Styling */
+.password-container {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    position: relative;
+}
+
+.password-display {
+    font-family: 'Courier New', monospace;
+    font-size: 14px;
+    color: #495057;
+    min-width: 80px;
+    padding: 2px 0;
+}
+
+.password-toggle-btn {
+    background: linear-gradient(135deg, #6c757d, #5a6268);
+    border: none;
+    border-radius: 6px;
+    padding: 6px 8px;
+    color: white;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 4px rgba(108, 117, 125, 0.2);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    height: 28px;
+}
+
+.password-toggle-btn:hover {
+    background: linear-gradient(135deg, #5a6268, #495057);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(108, 117, 125, 0.3);
+}
+
+.password-toggle-btn:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 4px rgba(108, 117, 125, 0.2);
+}
+
+.password-toggle-btn:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(108, 117, 125, 0.25);
+}
+
+.password-toggle-btn.active {
+    background: linear-gradient(135deg, #007bff, #0056b3);
+    box-shadow: 0 2px 4px rgba(0, 123, 255, 0.3);
+}
+
+.password-toggle-btn.active:hover {
+    background: linear-gradient(135deg, #0056b3, #004085);
+    box-shadow: 0 4px 8px rgba(0, 123, 255, 0.4);
+}
+
+.password-toggle-btn i {
+    font-size: 12px;
+    transition: all 0.2s ease;
+}
+
+/* Responsive adjustments for password toggle */
+@media (max-width: 768px) {
+    .password-container {
+        gap: 6px;
+    }
+    
+    .password-display {
+        font-size: 12px;
+        min-width: 60px;
+    }
+    
+    .password-toggle-btn {
+        padding: 4px 6px;
+        min-width: 28px;
+        height: 24px;
+    }
+    
+    .password-toggle-btn i {
+        font-size: 10px;
+    }
+}
+
+/* Profile Picture Styles for Teacher Table */
+.profile-picture-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 50px;
+    height: 50px;
+}
+
+.profile-picture-small {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #dee2e6;
+    transition: all 0.3s ease;
+}
+
+.profile-picture-small:hover {
+    border-color: #007bff;
+    transform: scale(1.1);
+}
+
+.clickable-profile {
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.clickable-profile:hover {
+    border-color: #007bff !important;
+    transform: scale(1.15) !important;
+    box-shadow: 0 4px 15px rgba(0, 123, 255, 0.3);
+}
+
+.default-profile-picture {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #6c757d, #495057);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 16px;
+    border: 2px solid #dee2e6;
+    transition: all 0.3s ease;
+}
+
+.default-profile-picture:hover {
+    border-color: #007bff;
+    transform: scale(1.1);
+}
+
+/* Profile Picture Modal Styles */
+.modal-profile-image {
+    max-width: 80%;
+    max-height: 30vh;
+    width: auto;
+    height: auto;
+    border-radius: 8px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+    transition: transform 0.3s ease;
+}
+
+.modal-profile-image:hover {
+    transform: scale(1.02);
+}
+
+.profile-image-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 120px;
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border-radius: 8px;
+    padding: 15px;
+    margin: 5px 0;
+}
+
+.verified-header {
+    background-color: #6DD5FA;
+    color: #0d6efd;
+}
+.verified-header h6 { color: #0d6efd; }
+.verified-header i { color: #0d6efd; }
+.verified-header .badge { background-color: #e7f1ff; color: #0d6efd !important; }
+
+#profilePictureModal .modal-content {
+    border: none;
+    border-radius: 16px;
+    box-shadow: 0 15px 50px rgba(0, 0, 0, 0.3);
+    overflow: hidden;
+}
+
+#profilePictureModal .modal-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-bottom: none;
+    padding: 20px 25px;
+}
+
+#profilePictureModal .modal-header .btn-close {
+    filter: invert(1);
+    opacity: 0.8;
+}
+
+#profilePictureModal .modal-header .btn-close:hover {
+    opacity: 1;
+}
+
+#profilePictureModal .modal-body {
+    background: white;
+    padding: 30px;
+}
+
+#profilePictureModal .modal-footer {
+    background: #f8f9fa;
+    border-top: 1px solid #dee2e6;
+    padding: 15px 25px;
+}
+
+/* Profile Picture Styles for Challan Section */
+.profile-pic-container {
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 2px solid #dee2e6;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #6c757d, #495057);
+    color: white;
+    font-size: 18px;
+}
+
+.profile-pic-container:hover {
+    border-color: #007bff;
+    transform: scale(1.1);
+    box-shadow: 0 4px 15px rgba(0, 123, 255, 0.3);
+}
+
+.profile-pic {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+/* Responsive adjustments for profile pictures */
+@media (max-width: 768px) {
+    .profile-picture-container {
+        width: 35px;
+        height: 35px;
+    }
+    
+    .profile-picture-small,
+    .default-profile-picture {
+        width: 30px;
+        height: 30px;
+        font-size: 12px;
+    }
+    
+    .profile-pic-container {
+        width: 35px;
+        height: 35px;
+        font-size: 14px;
+    }
+    
+    .modal-profile-image {
+        max-width: 80%;
+        max-height: 40vh;
+    }
+    
+    .profile-image-container {
+        min-height: 150px;
+        padding: 15px;
+    }
+    
+    #profilePictureModal .modal-body {
+        padding: 20px;
+    }
+}
+</style>
+
+<script>
+// Function to show different sections based on sidebar navigation
+function showSection(sectionId) {
+    // Hide all content sections
+    $('.content-section').hide();
+    
+    // Remove active class from all navigation items
+    $('.list-group-item').removeClass('active');
+    
+    // Show the selected section
+    $('#' + sectionId).show();
+    
+    // Add active class to the clicked navigation item
+    $('#' + sectionId + '-nav').addClass('active');
+    
+    // Load section-specific data
+    if (sectionId === 'assign-course') {
+        loadAssignCourseData();
+    } else if (sectionId === 'assigned-courses') {
+        loadAssignedCourses();
+    } else if (sectionId === 'activities') {
+        loadActivities();
+    }
+}
+
+// Function to load assign course data (sessions, teachers, students)
+function loadAssignCourseData() {
+    // Load available sessions
+    loadAvailableSessions();
+    // Reset teacher and student selections
+    resetTeacherSelect();
+    resetStudentsSelect();
+}
+
+// Auto-refresh functions for dashboard sections
+function refreshDashboard() {
+    // Refresh all dashboard sections
+    refreshStatistics();
+    refreshActivities();
+    refreshAssignedCourses();
+    refreshTeachersTable();
+    refreshStudentsTable();
+    
+    // If assign course section is active, refresh its data too
+    if ($('#assign-course').is(':visible')) {
+        loadAssignCourseData();
+    }
+}
+
+function refreshStatistics() {
+    loadStatistics();
+}
+
+function refreshActivities() {
+    if ($('#activities').is(':visible')) {
+        loadActivities();
+    }
+}
+
+function refreshAssignedCourses() {
+    if ($('#assigned-courses').is(':visible')) {
+        loadAssignedCourses();
+    }
+}
+
+function refreshTeachersTable() {
+    // Refresh teachers table by reloading the page section
+    if ($('#teachers').is(':visible')) {
+        $.ajax({
+            url: window.location.href,
+            method: 'GET',
+            success: function(response) {
+                const newTeachersContent = $(response).find('#teachers .table-responsive').html();
+                if (newTeachersContent) {
+                    $('#teachers .table-responsive').html(newTeachersContent);
+                    updateStatisticsCards();
+                }
+            },
+            error: function() {
+                console.log('Failed to refresh teachers table');
+            }
+        });
+    }
+}
+
+function refreshStudentsTable() {
+    // Refresh students table by reloading the page section
+    if ($('#students').is(':visible')) {
+        $.ajax({
+            url: window.location.href,
+            method: 'GET',
+            success: function(response) {
+                const newStudentsContent = $(response).find('#students .table-responsive').html();
+                if (newStudentsContent) {
+                    $('#students .table-responsive').html(newStudentsContent);
+                    updateStatisticsCards();
+                }
+            },
+            error: function() {
+                console.log('Failed to refresh students table');
+            }
+        });
+    }
+}
+
+// Function to refresh current active section
+function refreshCurrentSection() {
+    const activeSection = $('.dashboard-section:visible').attr('id');
+    
+    switch(activeSection) {
+        case 'dashboard':
+            refreshStatistics();
+            break;
+        case 'teachers':
+            refreshTeachersTable();
+            break;
+        case 'students':
+            refreshStudentsTable();
+            break;
+        case 'assign-course':
+            loadAssignCourseData();
+            break;
+        case 'assigned-courses':
+            refreshAssignedCourses();
+            break;
+        case 'activities':
+            refreshActivities();
+            break;
+
+        default:
+            // Refresh all if no specific section
+            refreshDashboard();
+    }
+}
+
+$(document).ready(function() {
+    // Load additional statistics
+    loadStatistics();
+    
+    // Load assigned courses
+    loadAssignedCourses();
+    
+    // Handle generate password button click
+    $('#generatePasswordBtn').on('click', function() {
+        generatePassword();
+    });
+    
+    // Handle generate teacher password button click
+    $('#generateTeacherPasswordBtn').on('click', function() {
+        console.log('Teacher password generate button clicked via event listener');
+        generateTeacherPassword();
+    });
+    
+    // Handle delete student button clicks
+    $(document).on('click', '.delete-student-btn', function() {
+        const studentId = $(this).data('student-id');
+        const studentName = $(this).data('student-name');
+        const studentRoll = $(this).data('student-roll');
+        
+        // Store student data for deletion
+        window.currentDeleteStudent = {
+            id: studentId,
+            name: studentName,
+            roll: studentRoll
+        };
+        
+        // Update modal content
+        $('#deleteStudentName').text(studentName);
+        $('#deleteStudentRoll').text(studentRoll);
+        
+        // Reset modal state
+        $('#deleteStudentError').addClass('d-none');
+        const confirmBtn = $('#confirmDeleteStudent');
+        confirmBtn.html('<i class="fas fa-trash"></i> Delete Student');
+        confirmBtn.prop('disabled', false);
+        
+        // Show modal
+        $('#deleteStudentModal').modal('show');
+    });
+    
+    // Handle student deletion confirmation
+    $('#confirmDeleteStudent').click(function() {
+        const studentData = window.currentDeleteStudent;
+        if (!studentData) return;
+        
+        // Show loading state
+        const confirmBtn = $(this);
+        confirmBtn.html('<i class="fas fa-spinner fa-spin"></i> Deleting...');
+        confirmBtn.prop('disabled', true);
+        
+        // Hide any previous errors
+        $('#deleteStudentError').addClass('d-none');
+        
+        $.ajax({
+            url: `/delete_student/${studentData.id}`,
+            method: 'DELETE',
+            success: function(response) {
+                if (response.success) {
+                    // Hide modal
+                    $('#deleteStudentModal').modal('hide');
+                    
+                    // Show success toast
+                    showToast('success', response.message);
+                    
+                    // Remove student from table instantly
+                    removeStudentFromTable(studentData.id);
+                } else {
+                    // Show error in modal
+                    $('#deleteStudentErrorMessage').text(response.message);
+                    $('#deleteStudentError').removeClass('d-none');
+                    
+                    // Restore button state
+                    confirmBtn.html('<i class="fas fa-trash"></i> Delete Student');
+                    confirmBtn.prop('disabled', false);
+                }
+            },
+            error: function(xhr) {
+                const response = xhr.responseJSON;
+                const errorMessage = response?.message || 'Failed to delete student';
+                
+                // Show error in modal
+                $('#deleteStudentErrorMessage').text(errorMessage);
+                $('#deleteStudentError').removeClass('d-none');
+                
+                // Restore button state
+                confirmBtn.html('<i class="fas fa-trash"></i> Delete Student');
+                confirmBtn.prop('disabled', false);
+            }
+        });
+    });
+
+    // Function to update teacher ID preview
+    function updateTeacherIdPreview() {
+        $.ajax({
+            url: '{{ url_for("get_next_teacher_id_preview") }}',
+            method: 'GET',
+            success: function(response) {
+                if (response.success) {
+                    $('#teacherIdPreview').text(response.next_teacher_id);
+                }
+            },
+            error: function() {
+                // Fallback to generic preview
+                $('#teacherIdPreview').text('{{ current_user.department[:2]|upper }}-T##');
+            }
+        });
+    }
+
+    // Simple test function
+    function testFunction() {
+        alert('Test function works!');
+    }
+
+    // Function to generate a secure random password
+    function generatePassword() {
+        console.log('generatePassword function called');
+        const length = 12;
+        const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*";
+        let password = "";
+        
+        // Ensure at least one character from each category
+        const lowercase = "abcdefghijklmnopqrstuvwxyz";
+        const uppercase = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        const numbers = "0123456789";
+        const symbols = "!@#$%^&*";
+        
+        password += lowercase[Math.floor(Math.random() * lowercase.length)];
+        password += uppercase[Math.floor(Math.random() * uppercase.length)];
+        password += numbers[Math.floor(Math.random() * numbers.length)];
+        password += symbols[Math.floor(Math.random() * symbols.length)];
+        
+        // Fill the rest with random characters
+        for (let i = 4; i < length; i++) {
+            password += charset[Math.floor(Math.random() * charset.length)];
+        }
+        
+        // Shuffle the password to randomize character positions
+        password = password.split('').sort(() => Math.random() - 0.5).join('');
+        
+        console.log('Generated password:', password);
+        
+        // Check if jQuery and the input field exist
+        if (typeof $ === 'undefined') {
+            console.error('jQuery is not loaded');
+            return;
+        }
+        
+        const passwordField = $('#studentPassword');
+        if (passwordField.length === 0) {
+            console.error('Password field not found');
+            return;
+        }
+        
+        // Set the generated password in the input field
+        passwordField.val(password);
+        console.log('Password set in field:', passwordField.val());
+        
+        // Show a brief success message
+        const generateBtn = $('#generatePasswordBtn');
+        if (generateBtn.length > 0) {
+            const originalText = generateBtn.html();
+            generateBtn.html('<i class="fas fa-check text-success"></i> Generated');
+            setTimeout(function() {
+                generateBtn.html(originalText);
+            }, 2000);
+        }
+    }
+
+    // Function to generate a secure random password for teachers
+    function generateTeacherPassword() {
+        try {
+            console.log('generateTeacherPassword function called');
+            
+            const length = 12;
+            const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*";
+            let password = "";
+            
+            // Ensure at least one character from each category
+            const lowercase = "abcdefghijklmnopqrstuvwxyz";
+            const uppercase = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            const numbers = "0123456789";
+            const symbols = "!@#$%^&*";
+            
+            password += lowercase[Math.floor(Math.random() * lowercase.length)];
+            password += uppercase[Math.floor(Math.random() * uppercase.length)];
+            password += numbers[Math.floor(Math.random() * numbers.length)];
+            password += symbols[Math.floor(Math.random() * symbols.length)];
+            
+            // Fill the rest with random characters
+            for (let i = 4; i < length; i++) {
+                password += charset[Math.floor(Math.random() * charset.length)];
+            }
+            
+            // Shuffle the password to randomize character positions
+            password = password.split('').sort(() => Math.random() - 0.5).join('');
+            
+            console.log('Generated teacher password:', password);
+            
+            // Try both jQuery and vanilla JavaScript approaches
+            let passwordField = null;
+            
+            // First try jQuery
+            if (typeof $ !== 'undefined') {
+                passwordField = $('#teacherPassword');
+                if (passwordField.length > 0) {
+                    passwordField.val(password);
+                    console.log('Password set using jQuery:', passwordField.val());
+                } else {
+                    console.log('jQuery found but teacherPassword field not found');
+                    passwordField = null;
+                }
+            }
+            
+            // Fallback to vanilla JavaScript
+            if (!passwordField || (typeof $ !== 'undefined' && passwordField.length === 0)) {
+                console.log('Trying vanilla JavaScript approach');
+                const vanillaField = document.getElementById('teacherPassword');
+                if (vanillaField) {
+                    vanillaField.value = password;
+                    console.log('Password set using vanilla JS:', vanillaField.value);
+                    passwordField = { length: 1 }; // Mock jQuery object for success feedback
+                } else {
+                    console.error('Teacher password field not found with vanilla JS either');
+                    alert('Error: Password field not found. Please try again.');
+                    return;
+                }
+            }
+            
+            // Show a brief success message
+            let generateBtn = null;
+            if (typeof $ !== 'undefined') {
+                generateBtn = $('#generateTeacherPasswordBtn');
+            }
+            
+            if (!generateBtn || generateBtn.length === 0) {
+                generateBtn = document.getElementById('generateTeacherPasswordBtn');
+                if (generateBtn) {
+                    const originalText = generateBtn.innerHTML;
+                    generateBtn.innerHTML = '<i class="fas fa-check text-success"></i> Generated';
+                    setTimeout(function() {
+                        generateBtn.innerHTML = originalText;
+                    }, 2000);
+                }
+            } else {
+                const originalText = generateBtn.html();
+                generateBtn.html('<i class="fas fa-check text-success"></i> Generated');
+                setTimeout(function() {
+                    generateBtn.html(originalText);
+                }, 2000);
+            }
+            
+            console.log('Password generation completed successfully');
+            
+        } catch (error) {
+             console.error('Error in generateTeacherPassword:', error);
+             alert('Error generating password: ' + error.message);
+         }
+     }
+
+     // Make function globally accessible
+     window.generateTeacherPassword = generateTeacherPassword;
+
+    // Function to toggle password visibility
+    function togglePasswordVisibility(inputId, buttonId) {
+        const passwordInput = $('#' + inputId);
+        const toggleButton = $('#' + buttonId);
+        const icon = toggleButton.find('i');
+        
+        if (passwordInput.attr('type') === 'password') {
+            passwordInput.attr('type', 'text');
+            icon.removeClass('fa-eye').addClass('fa-eye-slash');
+        } else {
+            passwordInput.attr('type', 'password');
+            icon.removeClass('fa-eye-slash').addClass('fa-eye');
+        }
+    }
+
+    // Handle add teacher form
+    $('#addTeacherForm').submit(function(e) {
+        e.preventDefault();
+        
+        // Clear any previous validation errors
+        $('.form-control').removeClass('is-invalid');
+        $('.invalid-feedback').hide();
+        
+        // Basic validation
+        let isValid = true;
+        const name = $('#teacherName').val().trim();
+        const email = $('#teacherEmail').val().trim();
+        const password = $('#teacherPassword').val();
+        
+        if (!name) {
+            $('#teacherName').addClass('is-invalid');
+            isValid = false;
+        }
+        
+        if (!email || !email.includes('@')) {
+            $('#teacherEmail').addClass('is-invalid');
+            isValid = false;
+        }
+        
+        if (!password || password.length < 6) {
+            $('#teacherPassword').addClass('is-invalid');
+            isValid = false;
+        }
+        
+        if (!isValid) {
+            showToast('error', 'Please fill in all fields correctly');
+            return;
+        }
+        
+        // Show loading state
+        const submitBtn = $('#addTeacherForm button[type="submit"]');
+        const originalText = submitBtn.html();
+        submitBtn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Adding Teacher...');
+        
+        const formData = {
+            name: name,
+            email: email,
+            password: password
+        };
+        
+        $.ajax({
+            url: '{{ url_for("add_teacher") }}',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(formData),
+            success: function(response) {
+                if (response.success) {
+                    // Close add teacher modal
+                    $('#addTeacherModal').modal('hide');
+                    
+                    // Show success modal with teacher ID
+                    $('#successTeacherName').text(formData.name);
+                    $('#successTeacherId').text(response.login_id);
+                    $('#successTeacherEmail').text(formData.email);
+                    $('#teacherSuccessModal').modal('show');
+                    
+                    // Add teacher to table instantly
+                    const newTeacher = {
+                        id: response.teacher_id || Date.now(),
+                        name: formData.name,
+                        email: formData.email,
+                        plain_password: formData.password,
+                        teacher_id: response.login_id
+                    };
+                    
+                    addTeacherToTable(newTeacher);
+                    
+                    // Clear the form
+                    $('#addTeacherForm')[0].reset();
+                    
+                    // Update teacher ID preview for next teacher
+                    updateTeacherIdPreview();
+                } else {
+                    showToast('error', response.message);
+                }
+            },
+            error: function(xhr) {
+                const response = xhr.responseJSON;
+                showToast('error', response?.message || 'Failed to add teacher');
+            },
+            complete: function() {
+                // Restore button state
+                submitBtn.prop('disabled', false).html(originalText);
+            }
+        });
+    });
+
+    // Handle add student form
+    $('#addStudentSuperuserForm').submit(function(e) {
+        e.preventDefault();
+        
+        // Clear any previous validation errors
+        $('.form-control').removeClass('is-invalid is-valid');
+        
+        // Basic validation
+        let isValid = true;
+        const name = $('#studentName').val().trim();
+        const rollNo = $('#studentRollNo').val().trim();
+        const password = $('#studentPassword').val();
+        const session = $('#studentSession').val().trim();
+        
+        // Validate name
+        if (!name || name.length < 2) {
+            $('#studentName').addClass('is-invalid');
+            isValid = false;
+        } else {
+            $('#studentName').addClass('is-valid');
+        }
+        
+        // Validate roll number
+        if (!rollNo || rollNo.length < 1) {
+            $('#studentRollNo').addClass('is-invalid');
+            isValid = false;
+        } else {
+            $('#studentRollNo').addClass('is-valid');
+        }
+        
+        // Validate password
+        if (!password || password.length < 6) {
+            $('#studentPassword').addClass('is-invalid');
+            isValid = false;
+        } else {
+            $('#studentPassword').addClass('is-valid');
+        }
+        
+        // Validate session format (YYYY-YYYY)
+        const sessionPattern = /^\d{4}-\d{4}$/;
+        if (!session || !sessionPattern.test(session)) {
+            $('#studentSession').addClass('is-invalid');
+            isValid = false;
+        } else {
+            $('#studentSession').addClass('is-valid');
+        }
+        
+        if (!isValid) {
+            showToast('error', 'Please fill in all fields correctly');
+            return;
+        }
+        
+        // Show loading state
+        const submitBtn = $('#addStudentSuperuserForm button[type="submit"]');
+        const originalText = submitBtn.html();
+        submitBtn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Adding Student...');
+        
+        const formData = {
+            name: name,
+            roll_no: rollNo,
+            password: password,
+            session: session
+        };
+        
+        $.ajax({
+            url: '{{ url_for("add_student_superuser") }}',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(formData),
+            success: function(response) {
+                if (response.success) {
+                    // Close modal
+                    $('#addStudentSuperuserModal').modal('hide');
+                    
+                    // Show success toast
+                    showToast('success', response.message);
+                    
+                    // Add student to table instantly
+                    const newStudent = {
+                        id: response.id,
+                        student_id: response.student_id,
+                        name: formData.name,
+                        roll_no: formData.roll_no,
+                        password: formData.password,
+                        plain_password: formData.password,
+                        session: formData.session
+                    };
+                    
+                    addStudentToTable(newStudent);
+                    
+                    // Clear the form
+                    $('#addStudentSuperuserForm')[0].reset();
+                } else {
+                    showToast('error', response.message);
+                }
+            },
+            error: function(xhr) {
+                const response = xhr.responseJSON;
+                showToast('error', response?.message || 'Failed to add student');
+            },
+            complete: function() {
+                // Restore button state
+                submitBtn.prop('disabled', false).html(originalText);
+            }
+        });
+    });
+
+
+
+    // Handle delete student button click
+    $(document).on('click', '.delete-student-superuser-btn', function() {
+        const studentId = $(this).data('student-id');
+        const studentName = $(this).data('student-name');
+        const studentRoll = $(this).data('student-roll');
+        
+        $('#deleteStudentSuperuserName').text(studentName);
+        $('#deleteStudentSuperuserRoll').text(studentRoll);
+        $('#confirmDeleteStudentSuperuser').data('student-id', studentId);
+        $('#deleteStudentSuperuserModal').modal('show');
+    });
+
+    // Handle edit student button click
+    $(document).on('click', '.edit-student-superuser-btn', function() {
+        const studentId = $(this).data('student-id');
+        const row = $(`#student-row-${studentId}`);
+        const name = $(this).data('student-name') || row.find('td').eq(1).text().trim();
+        const roll = $(this).data('student-roll') || row.find('td').eq(2).text().trim();
+        const currentPassword = $(`#password-${studentId}`).data('password');
+
+        $('#editStudentId').val(studentId);
+        $('#editStudentName').val(name);
+        $('#editStudentRoll').val(roll);
+        $('#editStudentPassword').val('');
+        $('#editStudentError').addClass('d-none');
+        $('#editStudentModal').modal('show');
+
+        $.ajax({
+            url: `/api/superuser/student/${studentId}`,
+            method: 'GET',
+            success: function(response) {
+                if (response.success && response.student && response.student.plain_password && response.student.plain_password !== 'N/A') {
+                    $('#editStudentPassword').val(response.student.plain_password);
+                } else if (currentPassword && currentPassword !== 'N/A') {
+                    const isHashed = typeof currentPassword === 'string' && /^\$2[aby]\$/.test(currentPassword);
+                    if (!isHashed) {
+                        $('#editStudentPassword').val(currentPassword);
+                    }
+                }
+            },
+            error: function() {
+                if (currentPassword && currentPassword !== 'N/A') {
+                    const isHashed = typeof currentPassword === 'string' && /^\$2[aby]\$/.test(currentPassword);
+                    if (!isHashed) {
+                        $('#editStudentPassword').val(currentPassword);
+                    }
+                }
+            }
+        });
+    });
+
+    // Handle confirm delete student
+    $('#confirmDeleteStudentSuperuser').click(function() {
+        const studentId = $(this).data('student-id');
+        
+        $.ajax({
+            url: `/delete_student_superuser/${studentId}`,
+            method: 'DELETE',
+            contentType: 'application/json',
+            success: function(response) {
+                if (response.success) {
+                    $('#deleteStudentSuperuserModal').modal('hide');
+                    showToast('success', response.message);
+                    // Remove student from table instantly
+                    removeStudentFromTable(studentId);
+                    // Refresh the entire students section to ensure proper display
+                    setTimeout(function() {
+                        refreshStudentsTable();
+                    }, 600); // Wait for fade animation to complete
+                } else {
+                    $('#deleteStudentSuperuserError').removeClass('d-none');
+                    $('#deleteStudentSuperuserErrorMessage').text(response.message);
+                }
+            },
+            error: function(xhr) {
+                const response = xhr.responseJSON;
+                $('#deleteStudentSuperuserError').removeClass('d-none');
+                $('#deleteStudentSuperuserErrorMessage').text(response?.message || 'Failed to delete student');
+            }
+        });
+    });
+
+
+});
+
+// Function to load superusers
+
+
+// Function to generate secure password
+function generateSecurePassword(length = 12) {
+    const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*";
+    let password = "";
+    
+    // Ensure at least one character from each category
+    const lowercase = "abcdefghijklmnopqrstuvwxyz";
+    const uppercase = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const numbers = "0123456789";
+    const symbols = "!@#$%^&*";
+    
+    password += lowercase[Math.floor(Math.random() * lowercase.length)];
+    password += uppercase[Math.floor(Math.random() * uppercase.length)];
+    password += numbers[Math.floor(Math.random() * numbers.length)];
+    password += symbols[Math.floor(Math.random() * symbols.length)];
+    
+    // Fill the rest randomly
+    for (let i = 4; i < length; i++) {
+        password += charset[Math.floor(Math.random() * charset.length)];
+    }
+    
+    // Shuffle the password
+    return password.split('').sort(() => Math.random() - 0.5).join('');
+}
+
+function loadStatistics() {
+    fetch('/api/superuser/verified_students')
+        .then(response => response.json())
+        .then(data => {
+            let totalVerified = 0;
+            if (data && data.success && data.sessions) {
+                Object.values(data.sessions).forEach(students => {
+                    if (Array.isArray(students)) {
+                        totalVerified += students.length;
+                    }
+                });
+            }
+            $('#totalQuizzes').text(String(totalVerified));
+        })
+        .catch(() => {
+            $('#totalQuizzes').text('0');
+        });
+    $('#totalDocuments').text('0');
+    fetch('/api/superuser/students_challans')
+        .then(response => response.json())
+        .then(data => {
+            let pending = 0;
+            if (data && data.success && data.sessions) {
+                Object.values(data.sessions).forEach(students => {
+                    if (Array.isArray(students)) {
+                        pending += students.filter(s => s.is_verified === false).length;
+                    }
+                });
+            }
+            $('#totalDocuments').text(String(pending));
+        })
+        .catch(() => {
+            $('#totalDocuments').text('0');
+        });
+}
+
+function loadActivities() {
+    $.ajax({
+        url: '{{ url_for("get_activities") }}',
+        method: 'GET',
+        success: function(activities) {
+            let html = '<div class="table-responsive">';
+            html += '<table class="table table-striped">';
+            html += '<thead><tr><th>User</th><th>Action</th><th>Description</th><th>Time</th><th>IP</th></tr></thead>';
+            html += '<tbody>';
+            
+            activities.forEach(activity => {
+                const date = new Date(activity.timestamp).toLocaleString();
+                html += `<tr>
+                    <td><span class="badge bg-${getRoleBadgeColor(activity.user_role)}">${activity.user_name}</span></td>
+                    <td>${activity.action}</td>
+                    <td>${activity.description}</td>
+                    <td>${date}</td>
+                    <td><small>${activity.ip_address}</small></td>
+                </tr>`;
+            });
+            
+            html += '</tbody></table></div>';
+            $('#activitiesContainer').html(html);
+        },
+        error: function() {
+            $('#activitiesContainer').html('<div class="alert alert-danger">Failed to load activities</div>');
+        }
+    });
+}
+
+function getRoleBadgeColor(role) {
+    switch(role) {
+        case 'superuser': return 'danger';
+        case 'teacher': return 'warning';
+        case 'student': return 'info';
+        default: return 'secondary';
+    }
+}
+
+// Open Edit Teacher modal with current values
+function editTeacher(teacherId) {
+    const row = $(`#teacher-row-${teacherId}`);
+    const name = row.find('td').eq(2).text().trim();
+    const email = row.find('td').eq(3).text().trim();
+    const password = $(`#password-${teacherId}`).data('password') || '';
+
+    $('#editTeacherId').val(teacherId);
+    $('#editTeacherName').val(name);
+    $('#editTeacherEmail').val(email);
+    $('#editTeacherPassword').val(password === 'N/A' ? '' : password);
+
+    $('#editTeacherModal').modal('show');
+}
+
+// Handle edit teacher form submit
+$(document).ready(function() {
+    $('#editTeacherForm').submit(function(e) {
+        e.preventDefault();
+
+        // Basic validation
+        let isValid = true;
+        const teacherId = $('#editTeacherId').val();
+        const name = $('#editTeacherName').val().trim();
+        const email = $('#editTeacherEmail').val().trim();
+        const password = $('#editTeacherPassword').val();
+
+        if (!name) { $('#editTeacherName').addClass('is-invalid'); isValid = false; }
+        if (!email || !email.includes('@')) { $('#editTeacherEmail').addClass('is-invalid'); isValid = false; }
+        if (!isValid) { showToast('error', 'Please fill in valid name and email'); return; }
+
+        const submitBtn = $('#editTeacherForm button[type="submit"]');
+        const originalText = submitBtn.html();
+        submitBtn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Saving...');
+
+        const payload = { name: name, email: email };
+        if (password && password.trim().length > 0) {
+            payload.password = password;
+        }
+
+        $.ajax({
+            url: `/update_teacher/${teacherId}`,
+            method: 'PUT',
+            contentType: 'application/json',
+            data: JSON.stringify(payload),
+            success: function(response) {
+                if (response.success) {
+                    $('#editTeacherModal').modal('hide');
+                    showToast('success', response.message || 'Teacher updated successfully');
+
+                    // Update row values instantly
+                    const row = $(`#teacher-row-${teacherId}`);
+                    row.find('td').eq(2).find('strong').text(name);
+                    row.find('td').eq(3).text(email);
+                    if (payload.password) {
+                        $(`#password-${teacherId}`).attr('data-password', payload.password);
+                    }
+                } else {
+                    showToast('error', response.message || 'Failed to update teacher');
+                }
+            },
+            error: function(xhr) {
+                const response = xhr.responseJSON;
+                showToast('error', response?.message || 'Failed to update teacher');
+            },
+            complete: function() {
+                submitBtn.prop('disabled', false).html(originalText);
+            }
+        });
+    });
+
+    $('#announcementForm').on('submit', function(e){
+        e.preventDefault();
+        const btn = $(this).find('button[type="submit"]');
+        const original = btn.html();
+        btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-1"></i>Announcing...');
+        const payload = {
+            title: $('#announcementTitle').val(),
+            target: $('#announcementTarget').val(),
+            department: $('#announcementDepartment').val(),
+            hod_name: $('#announcementHod').val(),
+            content: $('#announcementContent').val()
+        };
+        $.ajax({
+            url: '/create_announcement',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(payload),
+            success: function(resp){
+                if (resp && resp.success) {
+                    $('#successMessage').text('Announcement delivered successfully');
+                    const toastEl = document.getElementById('successToast');
+                    const toast = new bootstrap.Toast(toastEl);
+                    toast.show();
+                    $('#announcementForm')[0].reset();
+                } else {
+                    $('#errorMessage').text(resp.message || 'Failed to deliver announcement');
+                    const toastEl = document.getElementById('errorToast');
+                    const toast = new bootstrap.Toast(toastEl);
+                    toast.show();
+                }
+            },
+            error: function(){
+                $('#errorMessage').text('Error creating announcement');
+                const toastEl = document.getElementById('errorToast');
+                const toast = new bootstrap.Toast(toastEl);
+                toast.show();
+            },
+            complete: function(){
+                btn.prop('disabled', false).html(original);
+            }
+        });
+    });
+});
+
+// Handle edit student form submit
+$(document).ready(function() {
+    $('#editStudentForm').submit(function(e) {
+        e.preventDefault();
+
+        const studentId = $('#editStudentId').val();
+        const name = $('#editStudentName').val().trim();
+        const roll_no = $('#editStudentRoll').val().trim();
+        const password = $('#editStudentPassword').val();
+
+        if (!name || !roll_no) {
+            $('#editStudentErrorMessage').text('Please fill valid name and roll number');
+            $('#editStudentError').removeClass('d-none');
+            return;
+        }
+
+        const submitBtn = $('#editStudentForm button[type="submit"]');
+        const originalText = submitBtn.html();
+        submitBtn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Saving...');
+
+        const payload = { name, roll_no };
+        if (password && password.trim().length > 0) {
+            payload.password = password;
+        }
+
+        $.ajax({
+            url: `/update_student_superuser/${studentId}`,
+            method: 'PUT',
+            contentType: 'application/json',
+            data: JSON.stringify(payload),
+            success: function(response) {
+                if (response.success) {
+                    $('#editStudentModal').modal('hide');
+                    showToast('success', response.message || 'Student updated successfully');
+                    const row = $(`#student-row-${studentId}`);
+                    row.find('td').eq(1).text(name);
+                    row.find('td').eq(2).text(roll_no);
+                    if (payload.password) {
+                        $(`#password-${studentId}`).attr('data-password', payload.password);
+                    }
+                } else {
+                    $('#editStudentErrorMessage').text(response.message || 'Failed to update student');
+                    $('#editStudentError').removeClass('d-none');
+                }
+            },
+            error: function(xhr) {
+                const response = xhr.responseJSON;
+                $('#editStudentErrorMessage').text(response?.message || 'Failed to update student');
+                $('#editStudentError').removeClass('d-none');
+            },
+            complete: function() {
+                submitBtn.prop('disabled', false).html(originalText);
+            }
+        });
+    });
+});
+
+function viewTeacherDetails(teacherId) {
+    // This would show detailed teacher information
+    alert('Teacher details functionality would be implemented here');
+}
+
+function deleteTeacher(teacherId, teacherName) {
+    // Store teacher info for modal
+    window.currentDeleteTeacher = { id: teacherId, name: teacherName };
+    
+    // Update modal content
+    $('#deleteTeacherName').text(teacherName);
+    $('#deleteTeacherError').addClass('d-none');
+    
+    // Reset confirm button state
+    const confirmBtn = $('#confirmDeleteTeacher');
+    confirmBtn.html('<i class="fas fa-trash"></i> Delete Teacher');
+    confirmBtn.prop('disabled', false);
+    
+    // Show modal
+    $('#deleteTeacherModal').modal('show');
+}
+
+// Handle the actual deletion when confirmed
+$(document).ready(function() {
+    $('#confirmDeleteTeacher').click(function() {
+        const teacherData = window.currentDeleteTeacher;
+        if (!teacherData) return;
+        
+        // Show loading state
+        const confirmBtn = $(this);
+        confirmBtn.html('<i class="fas fa-spinner fa-spin"></i> Deleting...');
+        confirmBtn.prop('disabled', true);
+        
+        // Hide any previous errors
+        $('#deleteTeacherError').addClass('d-none');
+        
+        $.ajax({
+            url: `/delete_teacher/${teacherData.id}`,
+            method: 'DELETE',
+            success: function(response) {
+                if (response.success) {
+                    // Hide modal
+                    $('#deleteTeacherModal').modal('hide');
+                    
+                    // Show success toast
+                    showToast('success', response.message);
+                    
+                    // Remove teacher from table instantly
+                    removeTeacherFromTable(teacherData.id);
+                } else {
+                    // Show error in modal
+                    $('#deleteTeacherErrorMessage').text(response.message);
+                    $('#deleteTeacherError').removeClass('d-none');
+                    
+                    // Restore button state
+                    confirmBtn.html('<i class="fas fa-trash"></i> Delete Teacher');
+                    confirmBtn.prop('disabled', false);
+                }
+            },
+            error: function(xhr) {
+                const response = xhr.responseJSON;
+                const errorMessage = response?.message || 'Failed to delete teacher';
+                
+                // Show error in modal
+                $('#deleteTeacherErrorMessage').text(errorMessage);
+                $('#deleteTeacherError').removeClass('d-none');
+                
+                // Restore button state
+                confirmBtn.html('<i class="fas fa-trash"></i> Delete Teacher');
+                confirmBtn.prop('disabled', false);
+            }
+        });
+    });
+});
+
+
+
+function showToast(type, message) {
+    const toastId = type === 'success' ? 'successToast' : 'errorToast';
+    const messageId = type === 'success' ? 'successMessage' : 'errorMessage';
+    
+    // Set the message
+    document.getElementById(messageId).textContent = message;
+    
+    // Show the toast
+    const toastElement = document.getElementById(toastId);
+    const toast = new bootstrap.Toast(toastElement, {
+        autohide: true,
+        delay: 4000
+    });
+    toast.show();
+}
+
+function showConfirmToast(message, onConfirm) {
+    // Set the message
+    document.getElementById('confirmMessage').textContent = message;
+    
+    // Show the toast
+    const toastElement = document.getElementById('confirmToast');
+    const toast = new bootstrap.Toast(toastElement, {
+        autohide: false // Don't auto-hide confirmation toasts
+    });
+    
+    // Handle OK button click
+    const okButton = document.getElementById('confirmOk');
+    const cancelButton = document.getElementById('confirmCancel');
+    
+    // Remove any existing event listeners
+    okButton.replaceWith(okButton.cloneNode(true));
+    cancelButton.replaceWith(cancelButton.cloneNode(true));
+    
+    // Get the new button references
+    const newOkButton = document.getElementById('confirmOk');
+    const newCancelButton = document.getElementById('confirmCancel');
+    
+    // Add event listeners
+    newOkButton.addEventListener('click', function() {
+        toast.hide();
+        if (onConfirm) onConfirm();
+    });
+    
+    newCancelButton.addEventListener('click', function() {
+        toast.hide();
+    });
+    
+    toast.show();
+}
+
+function togglePassword(buttonElement) {
+    // Find the password span in the same container
+    const passwordContainer = buttonElement.closest('.password-container');
+    const passwordSpan = passwordContainer.querySelector('.password-display');
+    const toggleIcon = buttonElement.querySelector('i');
+    
+    if (passwordSpan.textContent === '••••••••') {
+        // Show password
+        const actualPassword = passwordSpan.getAttribute('data-password');
+        passwordSpan.textContent = actualPassword;
+        toggleIcon.className = 'fas fa-eye-slash';
+        buttonElement.title = 'Hide Password';
+        buttonElement.classList.add('active');
+    } else {
+        // Hide password
+        passwordSpan.textContent = '••••••••';
+        toggleIcon.className = 'fas fa-eye';
+        buttonElement.title = 'Show/Hide Password';
+        buttonElement.classList.remove('active');
+    }
+}
+
+// Course Assignment Functionality
+$(document).ready(function() {
+    // Load available sessions when assign course tab is shown
+    $('#assign-course-tab').on('shown.bs.tab', function() {
+        loadAvailableSessions();
+        loadAssignedCourses();
+    });
+    
+    // Session selection change
+    $('#sessionSelect').change(function() {
+        const session = $(this).val();
+        if (session) {
+            loadTeachersForSession(session);
+            loadStudentsForSession(session);
+        } else {
+            resetTeacherSelect();
+            resetStudentsSelect();
+        }
+    });
+    
+    // Teacher selection change
+    $('#teacherSelect').change(function() {
+        const teacherId = $(this).val();
+        if (teacherId) {
+            $('#assignCourseBtn').prop('disabled', false);
+        } else {
+            $('#assignCourseBtn').prop('disabled', true);
+        }
+    });
+    
+    // Select all students checkbox
+    $('#selectAllStudents').change(function() {
+        const isChecked = $(this).is(':checked');
+        $('#studentsContainer input[type="checkbox"]').prop('checked', isChecked);
+    });
+    
+    // Course assignment form submission
+    $('#assignCourseForm').submit(function(e) {
+        e.preventDefault();
+        
+        // Clear any previous validation errors
+        $('.form-control').removeClass('is-invalid');
+        $('.invalid-feedback').hide();
+        
+        // Get form values
+        const courseName = $('#courseName').val().trim();
+        const session = $('#sessionSelect').val();
+        const teacherId = $('#teacherSelect').val();
+        const selectedStudents = [];
+        
+        $('#studentsContainer input[type="checkbox"]:checked').each(function() {
+            selectedStudents.push($(this).val());
+        });
+        
+        // Enhanced validation
+        let isValid = true;
+        
+        if (!courseName) {
+            $('#courseName').addClass('is-invalid');
+            isValid = false;
+        }
+        
+        if (!session) {
+            $('#sessionSelect').addClass('is-invalid');
+            isValid = false;
+        }
+        
+        if (!teacherId) {
+            $('#teacherSelect').addClass('is-invalid');
+            isValid = false;
+        }
+        
+        if (selectedStudents.length === 0) {
+            showToast('error', 'Please select at least one student');
+            return;
+        }
+        
+        if (!isValid) {
+            showToast('error', 'Please fill in all required fields');
+            return;
+        }
+        
+        // Show loading state
+        const submitBtn = $('#assignCourseForm button[type="submit"]');
+        const originalText = submitBtn.html();
+        submitBtn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Assigning Course...');
+        
+        const formData = {
+            course_name: courseName,
+            session: session,
+            teacher_id: teacherId,
+            student_ids: selectedStudents
+        };
+        
+        $.ajax({
+            url: '/assign_course',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(formData),
+            success: function(response) {
+                if (response.success) {
+                    // Show success toast
+                    showToast('success', response.message);
+                    
+                    // Add course to list instantly only if we have a valid course ID
+                    if (response.course_id) {
+                        const newCourse = {
+                            id: response.course_id,
+                            course_name: formData.course_name,
+                            session: formData.session,
+                            teacher_name: $('#teacherSelect option:selected').text(),
+                            student_count: formData.student_ids.length
+                        };
+                        
+                        addCourseToList(newCourse);
+                    } else {
+                        // If no course ID, refresh the courses list to get the latest data
+                        loadAssignedCourses();
+                    }
+                    
+                    // Clear form
+                    $('#assignCourseForm')[0].reset();
+                    resetTeacherSelect();
+                    resetStudentsSelect();
+                } else {
+                    showToast('error', response.message);
+                }
+            },
+            error: function(xhr) {
+                const response = xhr.responseJSON;
+                const errorMessage = response?.message || 'Failed to assign course';
+                showToast('error', errorMessage);
+            },
+            complete: function() {
+                // Restore button state
+                submitBtn.prop('disabled', false).html(originalText);
+            }
+        });
+    });
+});
+
+function loadAvailableSessions() {
+    $.ajax({
+        url: '/get_available_sessions',
+        method: 'GET',
+        success: function(response) {
+            const sessionSelect = $('#sessionSelect');
+            sessionSelect.empty().append('<option value="">Select Session</option>');
+            
+            response.sessions.forEach(function(session) {
+                sessionSelect.append(`<option value="${session}">${session}</option>`);
+            });
+        },
+        error: function() {
+            showToast('error', 'Failed to load sessions');
+        }
+    });
+}
+
+function loadTeachersForSession(session) {
+    $.ajax({
+        url: `/get_teachers_for_session/${session}`,
+        method: 'GET',
+        success: function(response) {
+            const teacherSelect = $('#teacherSelect');
+            teacherSelect.empty().append('<option value="">Select Teacher</option>');
+            
+            response.teachers.forEach(function(teacher) {
+                teacherSelect.append(`<option value="${teacher.id}">${teacher.name}</option>`);
+            });
+            
+            teacherSelect.prop('disabled', false);
+        },
+        error: function() {
+            showToast('error', 'Failed to load teachers');
+            resetTeacherSelect();
+        }
+    });
+}
+
+function loadStudentsForSession(session) {
+    $.ajax({
+        url: `/get_students_for_session/${session}`,
+        method: 'GET',
+        success: function(response) {
+            const studentsContainer = $('#studentsContainer');
+            studentsContainer.empty();
+            
+            if (response.students.length > 0) {
+                response.students.forEach(function(student) {
+                    const checkbox = `
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" value="${student.id}" id="student-${student.id}">
+                            <label class="form-check-label" for="student-${student.id}">
+                                ${student.name} (${student.roll_no})
+                            </label>
+                        </div>
+                    `;
+                    studentsContainer.append(checkbox);
+                });
+                studentsContainer.show();
+            } else {
+                studentsContainer.html('<p class="text-muted">No students found for this session</p>').show();
+            }
+        },
+        error: function() {
+            showToast('error', 'Failed to load students');
+            resetStudentsSelect();
+        }
+    });
+}
+
+function resetTeacherSelect() {
+    $('#teacherSelect').empty().append('<option value="">Select Teacher</option>').prop('disabled', true);
+    $('#assignCourseBtn').prop('disabled', true);
+}
+
+function resetStudentsSelect() {
+    $('#studentsContainer').hide().empty();
+    $('#selectAllStudents').prop('checked', false);
+}
+
+function loadAssignedCourses() {
+    $.ajax({
+        url: '/get_assigned_courses',
+        method: 'GET',
+        success: function(response) {
+            const assignedCoursesList = $('#assignedCoursesList');
+            const mainAssignedCoursesList = $('#mainAssignedCoursesList');
+            
+            if (response.courses.length > 0) {
+                // For dashboard summary (card format)
+                let dashboardHtml = '';
+                response.courses.forEach(function(course) {
+                    dashboardHtml += `
+                        <div class="card mb-3">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <h6 class="card-title mb-1">
+                                            <i class="fas fa-book-open text-primary"></i> 
+                                            ${course.course_name}
+                                        </h6>
+                                        <p class="card-text mb-1">
+                                            <small class="text-muted">
+                                                <i class="fas fa-calendar"></i> Session: ${course.session}
+                                            </small>
+                                        </p>
+                                        <p class="card-text mb-1">
+                                            <small class="text-muted">
+                                                <i class="fas fa-chalkboard-teacher"></i> Teacher: ${course.teacher_name}
+                                            </small>
+                                        </p>
+                                        <p class="card-text mb-0">
+                                            <small class="text-muted">
+                                                <i class="fas fa-users"></i> Students: ${course.student_count}
+                                            </small>
+                                        </p>
+                                    </div>
+                                    <div>
+                                        <button class="btn btn-sm btn-outline-success me-2"
+                                                data-course-id="${course.id}"
+                                                data-course-name="${course.course_name}"
+                                                data-session="${course.session}"
+                                                onclick="openAddCourseStudentModalFromButton(this)">
+                                            <i class="fas fa-user-plus"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-info me-2"
+                                                data-course-id="${course.id}"
+                                                data-course-name="${course.course_name}"
+                                                data-session="${course.session}"
+                                                data-teacher-name="${course.teacher_name}"
+                                                onclick="openEditCourseModalFromButton(this)">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger" onclick="deleteCourseAssignment(${course.id})">
+                                            <i class="fas fa-trash-alt"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                // For main assigned courses section (table format)
+                let mainHtml = '<div class="table-responsive"><table class="table table-striped table-hover"><thead class="table-dark"><tr><th>Course Name</th><th>Session</th><th>Teacher</th><th>Students</th><th>Actions</th></tr></thead><tbody>';
+                
+                response.courses.forEach(function(course) {
+                    mainHtml += `
+                        <tr>
+                            <td><strong>${course.course_name}</strong></td>
+                            <td><span class="badge bg-primary">${course.session}</span></td>
+                            <td><i class="fas fa-user-tie"></i> ${course.teacher_name}</td>
+                            <td><span class="badge bg-info">${course.student_count} students</span></td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-success me-2"
+                                        data-course-id="${course.id}"
+                                        data-course-name="${course.course_name}"
+                                        data-session="${course.session}"
+                                        onclick="openAddCourseStudentModalFromButton(this)">
+                                    <i class="fas fa-user-plus"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-info me-2"
+                                        data-course-id="${course.id}"
+                                        data-course-name="${course.course_name}"
+                                        data-session="${course.session}"
+                                        data-teacher-name="${course.teacher_name}"
+                                        onclick="openEditCourseModalFromButton(this)">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger" onclick="deleteCourseAssignment(${course.id})">
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                });
+                
+                mainHtml += '</tbody></table></div>';
+                
+                // Update both sections
+                assignedCoursesList.html(dashboardHtml);
+                mainAssignedCoursesList.html(mainHtml);
+                updateStatisticsCards();
+            } else {
+                assignedCoursesList.html(`
+                    <div class="text-center text-muted">
+                        <i class="fas fa-book fa-2x mb-2"></i>
+                        <p>No courses assigned yet.</p>
+                    </div>
+                `);
+                mainAssignedCoursesList.html(`
+                    <div class="text-center py-4">
+                        <i class="fas fa-book-open fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">No courses assigned yet</h5>
+                        <p class="text-muted">Start by assigning courses to teachers using the "Assign Course" section.</p>
+                    </div>
+                `);
+                updateStatisticsCards();
+            }
+        },
+        error: function() {
+            showToast('error', 'Failed to load assigned courses');
+            mainAssignedCoursesList.html(`
+                <div class="text-center py-4">
+                    <i class="fas fa-exclamation-triangle fa-3x text-danger mb-3"></i>
+                    <h5 class="text-danger">Error Loading Courses</h5>
+                    <p class="text-muted">Failed to load assigned courses. Please try again.</p>
+                </div>
+            `);
+        }
+    });
+}
+
+function deleteCourseAssignment(courseId) {
+    // Store the courseId for use in the modal
+    $('#confirmDeleteCourseAssignment').data('courseId', courseId);
+    
+    // Set the course name in the modal (you can enhance this to show actual course name)
+    $('#deleteCourseAssignmentName').text('this course');
+    
+    // Hide any previous error messages
+    $('#deleteCourseAssignmentError').addClass('d-none');
+    
+    // Show the modal
+    $('#deleteCourseAssignmentModal').modal('show');
+}
+
+// Event handler for the confirm delete button
+$(document).ready(function() {
+    $('#confirmDeleteCourseAssignment').click(function() {
+        const courseId = $(this).data('courseId');
+        
+        // Disable the button to prevent double clicks
+        $(this).prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Deleting...');
+        
+        $.ajax({
+            url: `/delete_course_assignment/${courseId}`,
+            method: 'DELETE',
+            success: function(response) {
+                if (response.success) {
+                    $('#deleteCourseAssignmentModal').modal('hide');
+                    showToast('success', response.message);
+                    // Remove course from list instantly
+                    removeCourseFromList(courseId);
+                } else {
+                    // Show error in modal
+                    $('#deleteCourseAssignmentErrorMessage').text(response.message);
+                    $('#deleteCourseAssignmentError').removeClass('d-none');
+                }
+            },
+            error: function(xhr) {
+                const response = xhr.responseJSON;
+                const errorMessage = response?.message || 'Failed to delete course assignment';
+                // Show error in modal
+                $('#deleteCourseAssignmentErrorMessage').text(errorMessage);
+                $('#deleteCourseAssignmentError').removeClass('d-none');
+            },
+            complete: function() {
+                // Re-enable the button
+                $('#confirmDeleteCourseAssignment').prop('disabled', false).html('<i class="fas fa-trash-alt"></i> Delete Assignment');
+            }
+        });
+    });
+});
+
+function openEditCourseModalFromButton(btn) {
+    const d = btn.dataset;
+    openEditCourseModal(d.courseId, d.courseName, d.session, d.teacherName);
+}
+
+async function openEditCourseModal(courseId, courseName, session, teacherName) {
+    $('#editCourseId').val(courseId);
+    $('#editCourseName').val(courseName);
+    $('#editCourseError').addClass('d-none');
+    await loadEditSessions();
+    $('#editSessionSelect').val(session);
+    await loadTeachersForSessionEdit(session, teacherName);
+    $('#editCourseAssignmentModal').modal('show');
+}
+
+function loadEditSessions() {
+    return $.ajax({
+        url: '/get_available_sessions',
+        method: 'GET',
+        success: function(response) {
+            const select = $('#editSessionSelect');
+            select.empty().append('<option value="">Select Session</option>');
+            response.sessions.forEach(function(s) {
+                select.append(`<option value="${s}">${s}</option>`);
+            });
+        },
+        error: function() {
+            showToast('error', 'Failed to load sessions');
+        }
+    });
+}
+
+function loadTeachersForSessionEdit(session, preselectName) {
+    return $.ajax({
+        url: `/get_teachers_for_session/${session}`,
+        method: 'GET',
+        success: function(response) {
+            const select = $('#editTeacherSelect');
+            select.empty().append('<option value="">Select Teacher</option>');
+            response.teachers.forEach(function(t) {
+                select.append(`<option value="${t.id}">${t.name}</option>`);
+            });
+            if (preselectName) {
+                $('#editTeacherSelect option').each(function() {
+                    if ($(this).text().trim().endsWith(preselectName)) {
+                        $(this).prop('selected', true);
+                    }
+                });
+            }
+        },
+        error: function() {
+            showToast('error', 'Failed to load teachers');
+        }
+    });
+}
+
+$(document).ready(function() {
+    $('#editSessionSelect').change(function() {
+        const session = $(this).val();
+        if (session) {
+            loadTeachersForSessionEdit(session);
+        } else {
+            $('#editTeacherSelect').empty().append('<option value="">Select Teacher</option>');
+        }
+    });
+    
+    $('#editCourseAssignmentForm').submit(function(e) {
+        e.preventDefault();
+        const courseId = $('#editCourseId').val();
+        const courseName = $('#editCourseName').val().trim();
+        const session = $('#editSessionSelect').val();
+        const teacherId = $('#editTeacherSelect').val();
+        let isValid = true;
+        if (!courseName) { $('#editCourseName').addClass('is-invalid'); isValid = false; } else { $('#editCourseName').removeClass('is-invalid'); }
+        if (!session) { $('#editSessionSelect').addClass('is-invalid'); isValid = false; } else { $('#editSessionSelect').removeClass('is-invalid'); }
+        if (!teacherId) { $('#editTeacherSelect').addClass('is-invalid'); isValid = false; } else { $('#editTeacherSelect').removeClass('is-invalid'); }
+        if (!isValid) { return; }
+        const btn = $('#saveCourseEditBtn');
+        const original = btn.html();
+        btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Saving...');
+        $.ajax({
+            url: `/update_course_assignment/${courseId}`,
+            method: 'PUT',
+            contentType: 'application/json',
+            data: JSON.stringify({ course_name: courseName, session: session, teacher_id: teacherId }),
+            success: function(response) {
+                if (response.success) {
+                    $('#editCourseAssignmentModal').modal('hide');
+                    showToast('success', response.message || 'Course updated');
+                    loadAssignedCourses();
+                } else {
+                    $('#editCourseErrorMessage').text(response.message || 'Update failed');
+                    $('#editCourseError').removeClass('d-none');
+                }
+            },
+            error: function(xhr) {
+                const resp = xhr.responseJSON;
+                const msg = resp?.message || 'Failed to update course assignment';
+                $('#editCourseErrorMessage').text(msg);
+                $('#editCourseError').removeClass('d-none');
+            },
+            complete: function() {
+                btn.prop('disabled', false).html(original);
+            }
+        });
+    });
+});
+
+// Enhanced Dynamic DOM Manipulation Functions for Instant Updates
+function updateStatisticsCards() {
+    // Update teacher count
+    const teacherCount = $('#teachersTable tbody tr').length;
+    $('#teachersCard h4').text(teacherCount);
+    
+    // Update student count
+    const studentCount = $('[id^="student-row-"]').length;
+    $('#studentsCard h4').text(studentCount);
+    
+    // Update assigned courses count
+    const coursesCount = $('#assignedCoursesList .card').length;
+    $('#coursesCard h4').text(coursesCount);
+}
+
+function addTeacherToTable(teacher) {
+    const newRow = `
+        <tr id="teacher-row-${teacher.id}">
+            <td>
+                <div class="profile-picture-container">
+                    <div class="default-profile-picture" id="teacher-profile-${teacher.id}">
+                        <i class="fas fa-user"></i>
+                    </div>
+                </div>
+            </td>
+            <td><span class="teacher-id-badge">${teacher.teacher_id || teacher.id}</span></td>
+            <td><strong>${teacher.name}</strong></td>
+            <td>${teacher.email}</td>
+            <td>
+                <div class="password-container">
+                    <span class="password-display" id="password-${teacher.id}" data-password="${teacher.plain_password || 'N/A'}">••••••••</span>
+                    <button class="btn btn-sm btn-outline-secondary ms-2" onclick="togglePassword(this)">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                </div>
+            </td>
+            <td>
+                <span class="student-count-badge empty">0</span>
+            </td>
+            <td>${new Date().toISOString().split('T')[0]}</td>
+            <td>
+                <div class="teacher-actions">
+                    <button class="btn btn-sm btn-info" onclick="editTeacher('${teacher.id}')">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button class="btn btn-sm btn-danger" onclick="deleteTeacher('${teacher.id}', '${teacher.name}')">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </td>
+        </tr>
+    `;
+    
+    $('#teachersTable tbody').append(newRow);
+    
+    // Add smooth animation
+    $(`#teacher-row-${teacher.id}`).hide().fadeIn(500);
+    
+    // Update statistics
+    updateStatisticsCards();
+}
+
+function removeTeacherFromTable(teacherId) {
+    $(`#teacher-row-${teacherId}`).fadeOut(500, function() {
+        $(this).remove();
+        updateStatisticsCards();
+    });
+}
+
+function addStudentToTable(student) {
+    // Check if there are any students displayed (remove "No Students Found" message if present)
+    const noStudentsMessage = $('#students .card-body .text-center.py-5');
+    if (noStudentsMessage.length > 0) {
+        noStudentsMessage.remove();
+    }
+    
+    // Find the correct session section or create it
+    let sessionSection = $(`h6:contains("Session: ${student.session}")`).closest('.mb-4');
+    
+    if (sessionSection.length === 0) {
+        // Create new session section with proper session ID for targeting
+        const sessionId = student.session.replace(/[^a-zA-Z0-9]/g, '_'); // Replace special chars for valid ID
+        const newSessionSection = `
+            <div class="mb-4" data-session="${student.session}">
+                <h6 class="text-primary mb-3">
+                    <i class="fas fa-calendar-alt"></i> Session: ${student.session}
+                    <span class="badge bg-primary ms-2">0 students</span>
+                    <span class="badge bg-info ms-1">ID: ${student.student_id}</span>
+                </h6>
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Student ID</th>
+                                <th>Name</th>
+                                <th>Roll No</th>
+                                <th>Password</th>
+                                <th>Quiz Taken</th>
+                                <th>Created</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="session-${sessionId}-tbody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        `;
+        
+        $('#students .card-body').append(newSessionSection);
+        sessionSection = $(`[data-session="${student.session}"]`);
+    }
+    
+    const newRow = `
+        <tr id="student-row-${student.id}">
+            <td>
+                <div class="d-flex align-items-center">
+                    ${student.profile_picture 
+                        ? `<img src="${student.profile_picture}" 
+                             alt="Profile Picture" 
+                             class="rounded-circle me-2 border border-2 border-primary clickable-profile" 
+                             style="width: 32px; height: 32px; object-fit: cover; cursor: pointer;"
+                             onclick="showStudentProfilePictureModal('${student.profile_picture}', '${student.name}')">`
+                        : `<div class="rounded-circle me-2 border border-2 border-secondary bg-light d-flex align-items-center justify-content-center clickable-profile" 
+                             style="width: 32px; height: 32px; cursor: pointer;"
+                             onclick="showStudentProfilePictureModal('', '${student.name}')">
+                            <i class="fas fa-user text-secondary" style="font-size: 0.8rem;"></i>
+                           </div>`
+                    }
+                    <span class="badge bg-info">${student.student_id}</span>
+                </div>
+            </td>
+            <td>${student.name}</td>
+            <td>${student.roll_no}</td>
+            <td>
+                <div class="password-container">
+                    <span class="password-display" id="password-${student.id}" data-password="${student.plain_password || student.password || 'N/A'}">••••••••</span>
+                    <button class="btn btn-sm btn-outline-secondary ms-2" onclick="togglePassword(this)">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                </div>
+            </td>
+            <td>
+                <span class="badge bg-success">0</span>
+            </td>
+            <td>${new Date().toISOString().split('T')[0]}</td>
+            <td>
+                <button class="btn btn-sm btn-outline-info me-2 edit-student-superuser-btn" type="button" title="Edit"
+                        data-student-id="${student.id}"
+                        data-student-name="${student.name}"
+                        data-student-roll="${student.roll_no}">
+                    <i class="fas fa-edit"></i>
+                </button>
+                <button class="btn btn-sm btn-outline-danger delete-student-superuser-btn" 
+                        data-student-id="${student.id}" 
+                        data-student-name="${student.name}"
+                        data-student-roll="${student.roll_no}">
+                    <i class="fas fa-trash-alt"></i>
+                </button>
+            </td>
+        </tr>
+    `;
+    
+    sessionSection.find('tbody').append(newRow);
+    
+    // Update session badge count
+    const sessionStudentCount = sessionSection.find('tbody tr').length;
+    const studentText = sessionStudentCount === 1 ? 'student' : 'students';
+    sessionSection.find('.badge.bg-primary').text(`${sessionStudentCount} ${studentText}`);
+    
+    // Add student ID badge if it doesn't exist
+    if (sessionSection.find('.badge.bg-info').length === 0) {
+        sessionSection.find('h6').append(`<span class="badge bg-info ms-1">ID: ${student.student_id}</span>`);
+    }
+    
+    // Add smooth animation
+    $(`#student-row-${student.id}`).hide().fadeIn(500);
+    
+    // Update statistics
+    updateStatisticsCards();
+}
+
+function removeStudentFromTable(studentId) {
+    const studentRow = $(`#student-row-${studentId}`);
+    const sessionSection = studentRow.closest('.mb-4');
+    
+    studentRow.fadeOut(500, function() {
+        $(this).remove();
+        
+        // Update session badge count
+        const remainingStudents = sessionSection.find('tbody tr').length;
+        if (remainingStudents === 0) {
+            // Remove entire session section if no students left
+            sessionSection.fadeOut(500, function() {
+                $(this).remove();
+                
+                // Check if no students left at all, show "No Students Found" message
+                if ($('#students .card-body .mb-4').length === 0) {
+                    $('#students .card-body').html(`
+                        <div class="text-center py-5">
+                            <i class="fas fa-user-graduate fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No Students Found</h5>
+                            <p class="text-muted">Add students to get started.</p>
+                        </div>
+                    `);
+                }
+            });
+        } else {
+            const studentText = remainingStudents === 1 ? 'student' : 'students';
+            sessionSection.find('.badge').text(`${remainingStudents} ${studentText}`);
+        }
+        
+        updateStatisticsCards();
+    });
+}
+
+function addCourseToList(course) {
+    const newCourseCard = `
+        <div class="card mb-3" id="course-card-${course.id}">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h6 class="card-title mb-1">
+                            <i class="fas fa-book-open text-primary"></i> 
+                            ${course.course_name}
+                        </h6>
+                        <p class="card-text mb-1">
+                            <small class="text-muted">
+                                <i class="fas fa-calendar"></i> Session: ${course.session}
+                            </small>
+                        </p>
+                        <p class="card-text mb-1">
+                            <small class="text-muted">
+                                <i class="fas fa-chalkboard-teacher"></i> Teacher: ${course.teacher_name}
+                            </small>
+                        </p>
+                        <p class="card-text mb-0">
+                            <small class="text-muted">
+                                <i class="fas fa-users"></i> Students: ${course.student_count}
+                            </small>
+                        </p>
+                    </div>
+                    <div>
+                        <button class="btn btn-sm btn-outline-info me-2"
+                                data-course-id="${course.id}"
+                                data-course-name="${course.course_name}"
+                                data-session="${course.session}"
+                                data-teacher-name="${course.teacher_name}"
+                                onclick="openEditCourseModalFromButton(this)">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="deleteCourseAssignment('${course.id}')">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Add to both assigned courses lists
+    $('#assignedCoursesList').append(newCourseCard);
+    
+    // Add smooth animation
+    $(`#course-card-${course.id}`).hide().fadeIn(500);
+    
+    // Update statistics
+    updateStatisticsCards();
+    
+    // Refresh the main assigned courses section if visible
+    if ($('#assigned-courses').is(':visible')) {
+        loadAssignedCourses();
+    }
+}
+
+function removeCourseFromList(courseId) {
+    $(`#course-card-${courseId}`).fadeOut(500, function() {
+        $(this).remove();
+        updateStatisticsCards();
+        
+        // Check if no courses left and show empty state
+        if ($('#assignedCoursesList .card').length === 0) {
+            $('#assignedCoursesList').html(`
+                <div class="text-center text-muted">
+                    <i class="fas fa-book fa-2x mb-2"></i>
+                    <p>No courses assigned yet.</p>
+                </div>
+            `);
+        }
+    });
+    
+    // Also remove from main assigned courses section if visible
+    if ($('#assigned-courses').is(':visible')) {
+        loadAssignedCourses();
+    }
+}
+
+
+
+// User Experience Enhancements
+$(document).ready(function() {
+    // Auto-focus on modal open
+    $('#addTeacherModal').on('shown.bs.modal', function() {
+        $('#teacherName').focus();
+        // Update teacher ID preview when modal opens
+        updateTeacherIdPreview();
+    });
+    
+    $('#addStudentSuperuserModal').on('shown.bs.modal', function() {
+        $('#studentName').focus();
+    });
+    
+            $('#assignCourseModal').on('shown.bs.modal', function() {
+                $('#courseName').focus();
+            });
+
+            $('#addCourseStudentModal').on('shown.bs.modal', function() {
+                $('#verifiedStudentSelect').focus();
+            });
+        
+    
+    // Tooltips removed as per user request
+    
+    // Add smooth scrolling for better navigation
+    $('a[href^="#"]').on('click', function(e) {
+        e.preventDefault();
+        const target = $(this.getAttribute('href'));
+        if (target.length) {
+            $('html, body').animate({
+                scrollTop: target.offset().top - 100
+            }, 500);
+        }
+    });
+    
+    // Auto-refresh data every 5 minutes
+    setInterval(function() {
+        loadStatistics();
+        loadAssignedCourses();
+    }, 300000); // 5 minutes
+});
+
+// Function to update teacher profile picture in real-time
+function updateTeacherProfilePicture(teacherId, profilePicturePath, teacherName = 'Teacher') {
+    const profileContainer = $(`#teacher-profile-${teacherId}`);
+    
+    if (profileContainer.length > 0) {
+        if (profilePicturePath) {
+            // Replace default profile with actual image
+            profileContainer.replaceWith(`
+                <img src="/uploads/${profilePicturePath}" 
+                     alt="Profile Picture" class="profile-picture-small clickable-profile" 
+                     id="teacher-profile-${teacherId}"
+                     onclick="showProfilePictureModal('/uploads/${profilePicturePath}', '${teacherName}')">
+            `);
+        } else {
+            // Keep default profile picture
+            profileContainer.html('<i class="fas fa-user"></i>');
+        }
+    }
+}
+
+// Function to update teacher password in real-time
+function updateTeacherPassword(teacherId, newPassword) {
+    const passwordDisplay = $(`#password-${teacherId}`);
+    if (passwordDisplay.length > 0) {
+        passwordDisplay.attr('data-password', newPassword);
+        // If password is currently visible, update the display
+        if (passwordDisplay.text() !== '••••••••') {
+            passwordDisplay.text(newPassword);
+        }
+    }
+}
+
+// Function to show profile picture modal
+function showProfilePictureModal(imageUrl, teacherName) {
+    const modal = document.getElementById('profilePictureModal');
+    const modalTitle = document.getElementById('modalProfileTitle');
+    const modalBody = modal.querySelector('.modal-body');
+    
+    if (imageUrl && imageUrl.trim() !== '') {
+        // Teacher has a profile picture
+        modalTitle.textContent = teacherName + "'s Profile Picture";
+        
+        // Reset modal body to show image
+        modalBody.innerHTML = `
+            <div class="profile-image-container">
+                <img src="${imageUrl}" alt="Profile Picture" class="modal-profile-image" style="max-width: 100%; max-height: 30vh; width: auto; height: auto; border-radius: 8px;">
+            </div>
+        `;
+    } else {
+        // Teacher has no profile picture
+        modalTitle.textContent = teacherName + "'s Profile";
+        
+        // Show "No profile picture available" message
+        modalBody.innerHTML = `
+            <div class="text-center p-4">
+                <div class="mb-3">
+                    <i class="fas fa-user-circle fa-5x text-muted"></i>
+                </div>
+                <h5 class="text-muted">No profile picture available</h5>
+                <p class="text-muted mb-0">This teacher has not uploaded a profile picture yet.</p>
+            </div>
+        `;
+    }
+    
+    const bootstrapModal = new bootstrap.Modal(modal);
+    bootstrapModal.show();
+}
+
+// Function to show student profile picture modal
+function showStudentProfilePictureModal(imageUrl, studentName) {
+    const modal = document.getElementById('profilePictureModal');
+    const modalTitle = document.getElementById('modalProfileTitle');
+    const modalBody = modal.querySelector('.modal-body');
+    
+    if (imageUrl && imageUrl.trim() !== '') {
+        // Student has a profile picture
+        modalTitle.textContent = studentName + "'s Profile Picture";
+        
+        // Reset modal body to show image
+        modalBody.innerHTML = `
+            <div class="profile-image-container">
+                <img src="${imageUrl}" alt="Profile Picture" class="modal-profile-image" style="max-width: 100%; max-height: 30vh; width: auto; height: auto; border-radius: 8px;">
+            </div>
+        `;
+    } else {
+        // Student has no profile picture
+        modalTitle.textContent = studentName + "'s Profile";
+        
+        // Show "No profile picture available" message
+        modalBody.innerHTML = `
+            <div class="text-center p-4">
+                <div class="mb-3">
+                    <i class="fas fa-user-circle fa-5x text-muted"></i>
+                </div>
+                <h5 class="text-muted">No profile picture available</h5>
+                <p class="text-muted mb-0">This student has not uploaded a profile picture yet.</p>
+            </div>
+        `;
+    }
+    
+    const bootstrapModal = new bootstrap.Modal(modal);
+    bootstrapModal.show();
+}
+
+// Function to load students with challans (session-wise)
+function loadStudentsChallans() {
+    const loadingSpinner = document.getElementById('challansLoading');
+    const challansContent = document.getElementById('challansContent');
+    const noChallansMessage = document.getElementById('noChallans');
+    const sessionContainer = document.getElementById('sessionChallansContainer');
+    
+    // Show loading spinner
+    loadingSpinner.style.display = 'block';
+    challansContent.style.display = 'none';
+    if (noChallansMessage) noChallansMessage.style.display = 'none';
+    
+    fetch('/api/superuser/students_challans')
+        .then(response => response.json())
+        .then(data => {
+            loadingSpinner.style.display = 'none';
+            challansContent.style.display = 'block';
+            
+            if (data.success && data.sessions && Object.keys(data.sessions).length > 0) {
+                sessionContainer.innerHTML = '';
+                
+                // Iterate through each session
+                Object.keys(data.sessions).forEach(session => {
+                    const students = data.sessions[session];
+                    
+                    // Create session section
+                    const sessionDiv = document.createElement('div');
+                    sessionDiv.className = 'mb-4';
+                    
+                    sessionDiv.innerHTML = `
+                        <div class="card">
+                            <div class="card-header bg-primary text-white">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-graduation-cap me-2"></i>
+                                    Session ${session}
+                                    <span class="badge bg-light text-dark ms-2">${students.length} student${students.length > 1 ? 's' : ''}</span>
+                                </h6>
+                            </div>
+                            <div class="card-body p-0">
+                                <div class="table-responsive">
+                                    <table class="table table-striped table-hover mb-0">
+                                        <thead class="table-dark">
+                                            <tr>
+                                                <th>Student</th>
+                                                <th>Upload Date</th>
+                                                <th>Status</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            ${students.map(student => {
+                                                const uploadDate = student.upload_date ? new Date(student.upload_date).toLocaleDateString() : 'N/A';
+                                                const statusBadge = student.is_verified 
+                                                    ? '<span class="badge bg-success">Verified</span>'
+                                                    : '<span class="badge bg-warning">Pending</span>';
+                                                
+                                                return `
+                                                    <tr>
+                                                        <td>
+                                                            <div class="d-flex align-items-center">
+                                                                <div class="profile-pic-container me-2" onclick="showStudentProfilePictureModal('${student.profile_picture || ''}', '${student.name}')">
+                                                                    ${student.profile_picture 
+                                                                        ? `<img src="${student.profile_picture}" alt="Profile" class="profile-pic">`
+                                                                        : '<i class="fas fa-user"></i>'
+                                                                    }
+                                                                </div>
+                                                                <div>
+                                                                    <div class="fw-bold">${student.name}</div>
+                                                                    <small class="text-muted">${student.roll_no}</small>
+                                                                </div>
+                                                            </div>
+                                                        </td>
+                                                        <td>${uploadDate}</td>
+                                                        <td>${statusBadge}</td>
+                                                        <td>
+                                                            <div class="btn-group" role="group">
+                                                                <button class="btn btn-sm btn-outline-primary" onclick="viewChallan('${student.challan_url}')" title="View Challan">
+                                                                    <i class="fas fa-eye"></i> View
+                                                                </button>
+                                                                <button class="btn btn-sm btn-outline-secondary" onclick="downloadChallan(${student.id})" title="Download Challan">
+                                                                    <i class="fas fa-download"></i> Download
+                                                                </button>
+                                                                ${!student.is_verified 
+                                                                    ? `<button class="btn btn-sm btn-success" onclick="verifyStudent(${student.id})" title="Verify Student">
+                                                                         <i class="fas fa-check"></i> Verify
+                                                                       </button>`
+                                                                    : '<span class="btn btn-sm btn-outline-success disabled"><i class="fas fa-check-circle"></i> Verified</span>'
+                                                                }
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                `;
+                                            }).join('')}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    sessionContainer.appendChild(sessionDiv);
+                });
+                
+                if (noChallansMessage) noChallansMessage.style.display = 'none';
+            } else {
+                if (noChallansMessage) noChallansMessage.style.display = 'block';
+            }
+        })
+        .catch(error => {
+            console.error('Error loading challans:', error);
+            loadingSpinner.style.display = 'none';
+            challansContent.style.display = 'block';
+            if (noChallansMessage) {
+                noChallansMessage.style.display = 'block';
+                noChallansMessage.innerHTML = '<p class="text-danger">Error loading challans. Please try again.</p>';
+            }
+        });
+}
+
+function getPendingChallanIdsFromData(data) {
+    const ids = [];
+    try {
+        if (data && data.success && data.sessions) {
+            Object.keys(data.sessions).forEach(function(session){
+                const students = Array.isArray(data.sessions[session]) ? data.sessions[session] : [];
+                students.forEach(function(s){
+                    if (s && s.id != null && s.challan_url && !s.is_verified) {
+                        ids.push(s.id);
+                    }
+                });
+            });
+        }
+    } catch (_) {}
+    return ids;
+}
+
+function getSeenChallanIds() {
+    try {
+        const raw = localStorage.getItem('superuser_seen_challans');
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+    } catch (_) {
+        return [];
+    }
+}
+
+function setSeenChallanIds(ids) {
+    try {
+        localStorage.setItem('superuser_seen_challans', JSON.stringify(Array.isArray(ids) ? ids : []));
+    } catch (_) {}
+}
+
+function checkChallanNotifications() {
+    fetch('/api/superuser/students_challans')
+        .then(function(r){ return r.json(); })
+        .then(function(data){
+            const pendingIds = getPendingChallanIdsFromData(data);
+            const seen = getSeenChallanIds();
+            const unseenIds = pendingIds.filter(function(id){ return seen.indexOf(id) === -1; });
+            const total = unseenIds.length;
+            const badge = document.getElementById('notificationBadge');
+            const countSpan = document.getElementById('notificationCount');
+            const icon = document.getElementById('notificationIcon');
+            if (total > 0) {
+                if (badge) { badge.classList.remove('notification-badge-hidden'); badge.classList.add('notification-badge-visible'); }
+                if (countSpan) { countSpan.textContent = String(total); }
+                if (icon) { icon.classList.add('blinking'); }
+            } else {
+                if (badge) { badge.classList.add('notification-badge-hidden'); badge.classList.remove('notification-badge-visible'); }
+                if (countSpan) { countSpan.textContent = '0'; }
+                if (icon) { icon.classList.remove('blinking'); }
+            }
+        })
+        .catch(function(){ /* ignore */ });
+}
+
+// Function to load verified students
+function loadVerifiedStudents() {
+    const loadingSpinner = document.getElementById('verifiedStudentsLoading');
+    const verifiedContent = document.getElementById('verifiedStudentsContent');
+    const noVerifiedMessage = document.getElementById('noVerifiedStudents');
+    const sessionsContainer = document.getElementById('verifiedStudentsSessionsContainer');
+    
+    // Show loading spinner
+    loadingSpinner.style.display = 'block';
+    verifiedContent.style.display = 'none';
+    
+    fetch('/api/superuser/verified_students')
+        .then(response => response.json())
+        .then(data => {
+            loadingSpinner.style.display = 'none';
+            verifiedContent.style.display = 'block';
+            
+            if (data.success && data.sessions && Object.keys(data.sessions).length > 0) {
+                sessionsContainer.innerHTML = '';
+                noVerifiedMessage.style.display = 'none';
+                let totalVerified = 0;
+                
+                // Create session-wise display
+                Object.keys(data.sessions).forEach(session => {
+                    const students = data.sessions[session];
+                    totalVerified += Array.isArray(students) ? students.length : 0;
+                    
+                    const sessionCard = document.createElement('div');
+                    sessionCard.className = 'card mb-4';
+                    
+                    sessionCard.innerHTML = `
+                        <div class="card-header verified-header">
+                            <h6 class="mb-0">
+                                <i class="fas fa-graduation-cap"></i> Session: ${session}
+                                <span class="badge bg-light text-dark ms-2">${students.length} verified student${students.length !== 1 ? 's' : ''}</span>
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row" id="session-${session.replace(/[^a-zA-Z0-9]/g, '-')}">
+                                ${students.map(student => `
+                                    <div class="col-md-6 col-lg-4 mb-3">
+                                        <div class="card h-100 border-success">
+                                            <div class="card-body text-center">
+                                                <div class="profile-pic-container mb-3" onclick="showStudentProfilePictureModal('${student.profile_picture || ''}', '${student.name}')">
+                                                    ${student.profile_picture 
+                                                        ? `<img src="${student.profile_picture}" alt="Profile" class="profile-pic">`
+                                                        : '<i class="fas fa-user fa-3x text-muted"></i>'
+                                                    }
+                                                </div>
+                                                <h6 class="card-title text-success">${student.name}</h6>
+                                                <p class="card-text">
+                                                    <small class="text-muted">Roll No: ${student.roll_no}</small><br>
+                                                    ${student.upload_date ? `<small class="text-muted">Verified: ${new Date(student.upload_date).toLocaleDateString()}</small>` : ''}
+                                                </p>
+                                                ${student.challan_url ? `
+                                                    <button class="btn btn-sm btn-outline-primary" onclick="viewChallan('${student.challan_url}')">
+                                                        <i class="fas fa-eye"></i> View Challan
+                                                    </button>
+                                                ` : ''}
+                                            </div>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                    
+                    sessionsContainer.appendChild(sessionCard);
+                });
+                const verifiedCountEl = document.getElementById('totalQuizzes');
+                if (verifiedCountEl) verifiedCountEl.textContent = String(totalVerified);
+            } else {
+                sessionsContainer.innerHTML = '';
+                noVerifiedMessage.style.display = 'block';
+                const verifiedCountEl = document.getElementById('totalQuizzes');
+                if (verifiedCountEl) verifiedCountEl.textContent = '0';
+            }
+        })
+        .catch(error => {
+            console.error('Error loading verified students:', error);
+            loadingSpinner.style.display = 'none';
+            verifiedContent.style.display = 'block';
+            sessionsContainer.innerHTML = '';
+            noVerifiedMessage.style.display = 'block';
+            noVerifiedMessage.innerHTML = '<p class="text-danger"><i class="fas fa-exclamation-triangle"></i> Error loading verified students. Please try again.</p>';
+            const verifiedCountEl = document.getElementById('totalQuizzes');
+            if (verifiedCountEl) verifiedCountEl.textContent = '0';
+        });
+}
+
+// Function to verify a student
+function verifyStudent(studentId) {
+    showConfirmToast('Are you sure you want to verify this student?', function() {
+        fetch(`/api/superuser/verify_student/${studentId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showToast('success', 'Student verified successfully!');
+                // Reload both sections to reflect changes
+                loadStudentsChallans();
+                loadVerifiedStudents();
+                loadStatistics();
+            } else {
+                showToast('error', 'Error verifying student: ' + (data.message || 'Unknown error'));
+            }
+        })
+        .catch(error => {
+            console.error('Error verifying student:', error);
+            showToast('error', 'Error verifying student. Please try again.');
+        });
+    });
+}
+
+
+
+// Function to view challan
+function viewChallan(challanPath) {
+    if (challanPath) {
+        // Open challan in a new window/tab
+        window.open(challanPath, '_blank');
+    } else {
+        showToast('error', 'Challan not available');
+    }
+}
+
+// Function to download challan
+function downloadChallan(studentId) {
+    // Create a temporary link to trigger download
+    const downloadUrl = `/api/superuser/download_challan/${studentId}`;
+    
+    // Create a temporary anchor element and trigger download
+    const link = document.createElement('a');
+    link.href = downloadUrl;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    // Show success toast
+    showToast('success', 'Challan download started');
+}
+
+// Function to view student details (placeholder for future implementation)
+function viewStudentDetails(studentId) {
+    alert('Student details functionality will be implemented soon.');
+}
+
+function openAddCourseStudentModalFromButton(button) {
+    const courseId = $(button).data('course-id');
+    const courseName = $(button).data('course-name');
+    const session = $(button).data('session');
+    $('#addCourseStudentModalCourseName').text(`${courseName} (${session})`);
+    $('#addCourseStudentModal').data('courseId', courseId);
+    const select = $('#verifiedStudentSelect');
+    const noMsg = $('#noEligibleStudentsMessage');
+    select.prop('disabled', true).empty().append('<option value="">Loading...</option>');
+    noMsg.hide();
+    $('#addCourseStudentModal').modal('show');
+    $.ajax({
+        url: `/api/superuser/verified_students_not_enrolled/${courseId}`,
+        method: 'GET',
+        success: function(response) {
+            select.empty();
+            if (response.students && response.students.length > 0) {
+                response.students.forEach(function(s) {
+                    select.append(`<option value="${s.id}">${s.name} (${s.roll_no})</option>`);
+                });
+                select.prop('disabled', false);
+            } else {
+                select.append('<option value="">No eligible verified students</option>');
+                noMsg.show();
+            }
+        },
+        error: function() {
+            select.empty().append('<option value="">Failed to load students</option>');
+            showToast('error', 'Failed to load verified students');
+        }
+    });
+}
+
+$(document).ready(function(){
+    $('#addStudentToCourseBtn').click(function(){
+        const modal = $('#addCourseStudentModal');
+        const courseId = modal.data('courseId');
+        const studentId = $('#verifiedStudentSelect').val();
+        if (!studentId) { showToast('error', 'Please select a student'); return; }
+        const btn = $(this);
+        const original = btn.html();
+        btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Adding...');
+        $.ajax({
+            url: '/api/superuser/add_student_to_course',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ course_id: courseId, student_id: parseInt(studentId) }),
+            success: function(response){
+                if (response.success) {
+                    showToast('success', response.message || 'Student added to course');
+                    modal.modal('hide');
+                    loadAssignedCourses();
+                } else {
+                    showToast('error', response.message || 'Failed to add student');
+                }
+            },
+            error: function(xhr){
+                const resp = xhr.responseJSON;
+                showToast('error', (resp && resp.message) || 'Error adding student');
+            },
+            complete: function(){
+                btn.prop('disabled', false).html(original);
+            }
+        });
+    });
+});
+
+// Load data when the respective sections are shown
+document.addEventListener('DOMContentLoaded', function() {
+    // Add event listeners for navigation buttons
+    const studentsChallansNav = document.getElementById('students-challans-nav');
+    const verifiedStudentsNav = document.getElementById('verified-students-nav');
+    const assignmentSubmissionsNav = document.getElementById('assignment-submissions-nav');
+    
+    if (studentsChallansNav) {
+        studentsChallansNav.addEventListener('click', function() {
+            setTimeout(() => {
+                loadStudentsChallans();
+            }, 100);
+        });
+    }
+    
+    if (verifiedStudentsNav) {
+        verifiedStudentsNav.addEventListener('click', function() {
+            setTimeout(() => {
+                loadVerifiedStudents();
+            }, 100);
+        });
+    }
+    
+    if (assignmentSubmissionsNav) {
+        assignmentSubmissionsNav.addEventListener('click', function() {
+            setTimeout(() => {
+                loadAssignmentSubmissions();
+            }, 100);
+        });
+    }
+});
+
+document.addEventListener('DOMContentLoaded', function(){
+    checkChallanNotifications();
+    window.superuserNotifInterval = setInterval(checkChallanNotifications, 30000);
+});
+ 
+</script>
+
+ 
+<div class="modal fade" id="notificationModal" tabindex="-1" aria-labelledby="notificationModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="notificationModalLabel"><i class="fas fa-bell me-2"></i>Notifications</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="notificationModalBody">
+        <p class="text-muted">Notifications will appear here.</p>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button></div>
+    </div>
+  </div>
+  </div>
+
+<!-- Profile Picture Modal -->
+<div class="modal fade" id="profilePictureModal" tabindex="-1" aria-labelledby="profilePictureModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="profilePictureModalLabel">
+                    <i class="fas fa-user-circle me-2"></i>
+                    <span id="modalProfileTitle">Profile Picture</span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center p-2">
+                <div class="profile-image-container">
+                    <img id="modalProfileImage" src="" alt="Profile Picture" class="modal-profile-image">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-1"></i>Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function flattenPendingChallans(data){
+  var items=[];
+  try{
+    if(data&&data.success&&data.sessions){
+      Object.keys(data.sessions).forEach(function(sess){
+        var arr=Array.isArray(data.sessions[sess])?data.sessions[sess]:[];
+        arr.forEach(function(s){
+          if(s&&s.id!=null&&s.challan_url&&s.is_verified===false){
+            items.push({
+              id:s.id,
+              name:s.name||'',
+              roll_no:s.roll_no||'',
+              session:s.session||sess||'',
+              upload_date:s.upload_date||'',
+              challan_url:s.challan_url
+            });
+          }
+        });
+      });
+    }
+  }catch(e){}
+  return items;
+}
+function openNotificationModalLoading(){
+  var body=document.getElementById('notificationModalBody');
+  if(body){
+    body.innerHTML='<div class="p-2"><div class="notification-toolbar"><h6 class="mb-0">Notifications</h6></div><div class="d-flex flex-column gap-2"><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line"></div></div></div>';
+  }
+  var el=document.getElementById('notificationModal');
+  if(el){
+    try{var m=bootstrap.Modal.getInstance(el);if(m)m.dispose();new bootstrap.Modal(el).show();}catch(e){showModalManually(el);} 
+  }
+}
+function showModalManually(el){
+  var existingBackdrop=document.querySelector('.modal-backdrop');
+  if(existingBackdrop)existingBackdrop.remove();
+  el.style.display='block';
+  el.classList.add('show');
+  el.setAttribute('aria-hidden','false');
+  el.setAttribute('aria-modal','true');
+  el.setAttribute('role','dialog');
+  document.body.classList.add('modal-open');
+  var backdrop=document.createElement('div');
+  backdrop.className='modal-backdrop fade show';
+  backdrop.style.zIndex='1040';
+  document.body.appendChild(backdrop);
+  backdrop.addEventListener('click',closeNotificationModal);
+  document.addEventListener('keydown',handleEscapeKey);
+}
+function closeNotificationModal(){
+  var el=document.getElementById('notificationModal');
+  if(el){
+    try{var m=bootstrap.Modal.getInstance(el);if(m){m.hide();return;}}catch(e){}
+    el.style.display='none';
+    el.classList.remove('show');
+    el.setAttribute('aria-hidden','true');
+    el.removeAttribute('aria-modal');
+    el.removeAttribute('role');
+  }
+  var backdrop=document.querySelector('.modal-backdrop');
+  if(backdrop)backdrop.remove();
+  document.body.classList.remove('modal-open');
+  document.removeEventListener('keydown',handleEscapeKey);
+}
+function handleEscapeKey(evt){ if(evt.key==='Escape'){ closeNotificationModal(); } }
+function showSuperuserNotificationModal(items){
+  var html='';
+  var has=items&&items.length>0;
+  var toolbar='<div class="notification-toolbar d-flex justify-content-end"><button type="button" class="btn btn-sm btn-outline-primary" onclick="markAllChallanNotifications()"><i class="fas fa-check"></i> Mark all as read</button></div>';
+  var list='<div class="notification-list">';
+  if(has){
+    items.forEach(function(n){
+      var time=n.upload_date?new Date(n.upload_date).toLocaleString():'';
+      var extra='<div class="notification-meta">'+(time?('<span><i class=\'fas fa-clock me-1\'></i>'+time+'</span>'):'')+'<span class="ms-2">'+(n.session||'')+'</span><span class="ms-2">'+(n.roll_no||'')+'</span></div>';
+      list+=('\n        <div class="notification-card unread" data-challan-id="'+n.id+'">\n          <div class="notification-icon-circle"><i class="fas fa-bell"></i></div>\n          <div class="notification-content">\n            <p class="notification-title">New challan: '+(n.name||'Student')+'</p>\n            '+extra+'\n          </div>\n        </div>');
+    });
+  }
+  list+='</div>';
+  html=has?(toolbar+list):('<div class="notification-empty"><i class="fas fa-bell-slash fa-2x"></i><div class="mt-2">No new notifications</div></div>');
+  var body=document.getElementById('notificationModalBody');
+  if(body)body.innerHTML=html;
+  var el=document.getElementById('notificationModal');
+  if(el){
+    try{var m=bootstrap.Modal.getInstance(el);if(m)m.dispose();new bootstrap.Modal(el).show();}catch(e){showModalManually(el);} 
+  }
+}
+function markAllChallanNotifications(){
+  var cards=document.querySelectorAll('#notificationModalBody .notification-card');
+  var ids=Array.from(cards).map(function(el){var v=el.getAttribute('data-challan-id'); return v?parseInt(v,10):null;}).filter(function(x){return x!=null;});
+  var seen=getSeenChallanIds();
+  var merged=Array.from(new Set(seen.concat(ids)));
+  setSeenChallanIds(merged);
+  var badge=document.getElementById('notificationBadge');
+  var count=document.getElementById('notificationCount');
+  var icon=document.getElementById('notificationIcon');
+  if(badge){badge.classList.add('notification-badge-hidden');badge.classList.remove('notification-badge-visible');}
+  if(count){count.textContent='0';}
+  if(icon){icon.classList.remove('blinking');}
+  closeNotificationModal();
+}
+document.addEventListener('DOMContentLoaded',function(){
+  var icon=document.getElementById('notificationIcon');
+  if(icon){
+    icon.replaceWith(icon.cloneNode(true));
+    var newIcon=document.getElementById('notificationIcon');
+    newIcon.addEventListener('click',function(evt){
+      evt.preventDefault();
+      evt.stopPropagation();
+      var original=newIcon.innerHTML;
+      newIcon.innerHTML='<i class="fas fa-spinner fa-spin"></i>';
+      newIcon.disabled=true;
+      openNotificationModalLoading();
+      fetch('/api/superuser/students_challans').then(function(r){return r.json()}).then(function(d){
+        var items=flattenPendingChallans(d);
+        var seen=getSeenChallanIds();
+        var newItems=items.filter(function(it){ return seen.indexOf(it.id)===-1; });
+        var merged=Array.from(new Set(seen.concat(newItems.map(function(x){return x.id;}))));
+        setSeenChallanIds(merged);
+        showSuperuserNotificationModal(newItems);
+        var badge=document.getElementById('notificationBadge');
+        var count=document.getElementById('notificationCount');
+        newIcon.classList.remove('blinking');
+        if(badge){badge.classList.add('notification-badge-hidden');badge.classList.remove('notification-badge-visible');}
+        if(count){count.textContent='0';}
+      }).catch(function(){ }).finally(function(){ newIcon.innerHTML=original; newIcon.disabled=false; });
+    });
+  }
+});
+</script>
+<style>
+/* Student management header row background color */
+.table thead th {
+    background-color: #6dd7fd !important;
+    border-color: #5bc0de !important;
+    font-weight: 600 !important;
+    color: #2c3e50 !important;
+}
+
+/* Teacher management header row background color */
+.teacher-table thead th {
+    background-color: #6dd7fd !important;
+    border-color: #5bc0de !important;
+    font-weight: 600 !important;
+    color: #2c3e50 !important;
+}
+
+/* Teacher management - remove any data row background styling */
+
+/* Ensure the background color applies specifically to student management tables */
+.card-body .table-responsive .table thead th {
+    background-color: #6dd7fd !important;
+    border-color: #5bc0de !important;
+}
+
+/* Override Bootstrap's table-dark class for our custom styling */
+.table thead.table-dark th {
+    background-color: #6dd7fd !important;
+    border-color: #5bc0de !important;
+    color: #2c3e50 !important;
+}
+
+/* Password display styling */
+.password-container {
+    min-width: 120px;
+}
+
+.password-display {
+    font-family: 'Courier New', monospace;
+    font-size: 0.9rem;
+    background-color: #f8f9fa;
+    padding: 2px 6px;
+    border-radius: 3px;
+    border: 1px solid #dee2e6;
+    min-width: 80px;
+    display: inline-block;
+}
+
+.btn-xs {
+    padding: 2px 6px !important;
+    font-size: 0.7rem !important;
+    border-radius: 3px !important;
+    min-width: 24px;
+    height: 24px;
+}
+
+.password-container small {
+    font-size: 0.65rem;
+    margin-top: 2px;
+}
+
+#students-challans .card-header h6,
+#students-challans .card-header h6 i {
+    color: #0d6efd !important;
+}
+
+.notification-icon {
+    position: relative;
+    border-radius: 50%;
+    width: 45px;
+    height: 45px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+}
+.notification-icon:hover { transform: scale(1.1); box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
+.notification-icon.blinking { animation: blink 1s infinite; }
+@keyframes blink {
+  0%,50% { opacity: 1; background-color: #0d6efd; color: #fff; border-color: #0d6efd; }
+  51%,100% { opacity: .5; background-color: #dc3545; color: #fff; border-color: #dc3545; }
+}
+.notification-badge-hidden { display: none !important; }
+.notification-badge-visible { display: flex !important; }
+.notification-container .badge { font-size: 0.7rem; min-width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; }
+#notificationBadge:not(.notification-badge-hidden) { display: flex !important; }
+/* Notification modal styles */
+#notificationModal .notification-toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem}
+#notificationModal .notification-list{display:flex;flex-direction:column;gap:.5rem}
+#notificationModal .notification-card{display:flex;gap:12px;padding:12px;border:1px solid #e9ecef;border-radius:12px;background:#fff;transition:background-color .3s ease, box-shadow .3s ease}
+#notificationModal .notification-card:hover{background-color:#f8f9fa;box-shadow:0 4px 12px rgba(0,0,0,.08)}
+#notificationModal .notification-card.unread{border-color:#0d6efd33;background:#fdfcff}
+#notificationModal .notification-content{flex:1}
+#notificationModal .notification-title{font-weight:600;margin:0}
+#notificationModal .notification-meta{display:flex;gap:8px;align-items:center;font-size:.85rem;color:#6c757d;margin-top:4px;flex-wrap:wrap}
+.notification-icon-circle{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0d6efd,#6f42c1);color:#fff;flex-shrink:0}
+#notificationModal .modal-header{background:#0d6efd !important;color:#fff !important;border-bottom:none !important}
+</style>
+{% endblock %}

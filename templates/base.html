@@ -1,0 +1,2139 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>
+      {% block title %}Virtual Teaching Smart Assistant{% endblock %}
+    </title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+      rel="stylesheet"
+    />
+    <link
+      href="{{ url_for('static', filename='css/style.css') }}"
+      rel="stylesheet"
+    />
+    <style>
+      .sidebar {
+        min-height: 100vh;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+      }
+      .sidebar .nav-link {
+        color: rgba(255, 255, 255, 0.8);
+        border-radius: 8px;
+        margin: 2px 0;
+        transition: all 0.3s ease;
+      }
+      .sidebar .nav-link:hover {
+        color: white;
+        background-color: rgba(255, 255, 255, 0.1);
+      }
+      .sidebar .nav-link.active {
+        color: white;
+        background-color: rgba(255, 255, 255, 0.2);
+      }
+      .main-content {
+        background-color: #f8f9fa;
+        min-height: 100vh;
+      }
+      .card {
+        border: none;
+        border-radius: 15px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        transition: transform 0.2s ease;
+      }
+      .card:hover {
+        transform: translateY(-2px);
+      }
+      .btn-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        border-radius: 8px;
+      }
+      .btn-primary:hover {
+        background: linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%);
+      }
+      .navbar-brand {
+        font-weight: bold;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        color: transparent;
+      }
+
+      /* Header Styles */
+      .app-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        position: sticky;
+        top: 0;
+        z-index: 1000;
+      }
+
+      .header-brand {
+        font-size: 1.2rem;
+        font-weight: bold;
+      }
+
+      .header-user-info {
+        font-size: 0.9rem;
+      }
+
+      /* Footer Styles */
+      .app-footer {
+        background-color: #2c3e50;
+        color: #ecf0f1;
+        padding: 20px 0;
+        margin-top: auto;
+        font-size: 0.9rem;
+      }
+
+      .app-footer p {
+        margin-bottom: 0;
+      }
+
+      /* Adjust body to accommodate header and footer */
+      body {
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+      }
+
+      .container-fluid {
+        flex: 1;
+      }
+
+      /* Individual Card Color Customization */
+      .customizable-card {
+        transition: all 0.3s ease;
+        position: relative;
+      }
+
+      .customizable-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+      }
+
+      .color-indicator {
+        position: absolute;
+        top: 5px;
+        right: 5px;
+      }
+
+      /* Card Color Picker Modal */
+      .card-color-modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 2000;
+      }
+
+      .card-color-modal-content {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        width: 400px;
+        max-width: 90vw;
+      }
+
+      .card-color-options {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+        margin: 15px 0;
+      }
+
+      .card-color-option {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        cursor: pointer;
+        border: 3px solid transparent;
+        transition: all 0.2s ease;
+      }
+
+      .card-color-option:hover {
+        transform: scale(1.1);
+        border-color: #333;
+      }
+
+      .card-color-option.selected {
+        border-color: #007bff;
+        transform: scale(1.1);
+      }
+      .chat-container {
+        height: 400px;
+        overflow-y: auto;
+        border: 1px solid #dee2e6;
+        border-radius: 10px;
+        padding: 15px;
+        background-color: white;
+      }
+      .message {
+        margin-bottom: 15px;
+        padding: 10px;
+        border-radius: 10px;
+      }
+      .message.user {
+        background-color: #e3f2fd;
+        margin-left: 20%;
+      }
+      .message.bot {
+        background-color: #f5f5f5;
+        margin-right: 20%;
+      }
+      .upload-area {
+        border: 2px dashed #dee2e6;
+        border-radius: 10px;
+        padding: 40px;
+        text-align: center;
+        transition: all 0.3s ease;
+        cursor: pointer;
+      }
+      .upload-area:hover {
+        border-color: #667eea;
+        background-color: #f8f9ff;
+      }
+      .upload-area.dragover {
+        border-color: #667eea;
+        background-color: #e3f2fd;
+      }
+
+      /* Hamburger Menu Styles */
+      .hamburger-menu {
+        position: fixed;
+        top: 60px;
+        left: 0px;
+        z-index: 1070;
+        background: #ffffff;
+        border: 1px solid #e0e0e0;
+        border-radius: 0 8px 8px 0;
+        padding: 10px;
+        color: #333;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        width: 42px;
+        height: 42px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .hamburger-menu:hover {
+        background: #f8f9fa;
+        border-color: #007bff;
+        box-shadow: 0 4px 12px rgba(0, 123, 255, 0.15);
+      }
+
+      .hamburger-menu i {
+        font-size: 14px;
+        transition: color 0.3s ease;
+      }
+
+      .hamburger-menu:hover i {
+        color: #007bff;
+      }
+
+      .hamburger-icon {
+        display: flex;
+        flex-direction: column;
+        width: 20px;
+        height: 15px;
+        justify-content: space-between;
+      }
+
+      .hamburger-line {
+        width: 100%;
+        height: 2px;
+        background-color: white;
+        transition: all 0.3s ease;
+      }
+
+      /* Sidebar Toggle Styles */
+      .sidebar {
+        position: fixed;
+        top: 0;
+        left: -280px;
+        width: 280px;
+        height: 100vh;
+        transition: left 0.3s ease;
+        z-index: 1050;
+        box-shadow: 2px 0 15px rgba(0, 0, 0, 0.15);
+        border-right: 1px solid rgba(255, 255, 255, 0.1);
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      }
+
+      .sidebar.show {
+        left: 0;
+      }
+
+      .sidebar .nav-link {
+        color: rgba(255, 255, 255, 0.9);
+        padding: 12px 20px;
+        border-radius: 8px;
+        margin: 4px 12px;
+        transition: all 0.3s ease;
+      }
+
+      .sidebar .nav-link:hover {
+        background: rgba(255, 255, 255, 0.1);
+        color: white;
+        transform: translateX(5px);
+      }
+
+      .sidebar .nav-link i {
+        margin-right: 10px;
+        width: 20px;
+      }
+
+      .sidebar-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.3);
+        z-index: 1040;
+        display: none;
+        transition: opacity 0.3s ease;
+        pointer-events: none;
+      }
+
+      .sidebar-overlay.show {
+        display: block;
+        pointer-events: auto;
+      }
+
+      /* Adjust main content when sidebar is shown */
+      .main-content {
+        margin-left: 0;
+        width: 100%;
+        transition: all 0.3s ease;
+      }
+
+      .main-content.sidebar-open {
+        margin-left: 280px;
+        width: calc(100% - 280px);
+      }
+
+      @media (max-width: 992px) {
+        .main-content.sidebar-open {
+          margin-left: 0;
+          width: 100%;
+        }
+      }
+
+      /* Header and Footer Toggle Styles */
+      .app-header {
+        transition: all 0.3s ease;
+      }
+
+      .app-footer {
+        transition: all 0.3s ease;
+      }
+
+      .app-header.sidebar-open {
+        margin-left: 280px;
+        width: calc(100% - 280px);
+      }
+
+      .app-footer.sidebar-open {
+        margin-left: 280px;
+        width: calc(100% - 280px);
+      }
+
+      /* Responsive adjustments */
+      @media (max-width: 768px) {
+        .hamburger-menu {
+          top: 70px;
+          left: 0px;
+        }
+
+        .app-header.sidebar-open,
+        .app-footer.sidebar-open {
+          margin-left: 0;
+          width: 100%;
+        }
+      }
+
+      /* Settings Panel Styles */
+      .settings-panel {
+        position: fixed;
+        top: 0;
+        right: -350px;
+        width: 350px;
+        height: 100vh;
+        background: white;
+        box-shadow: -2px 0 15px rgba(0, 0, 0, 0.15);
+        z-index: 1055;
+        transition: right 0.3s ease;
+        overflow-y: auto;
+      }
+
+      .settings-panel.show {
+        right: 0;
+      }
+
+      .settings-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 20px;
+        position: sticky;
+        top: 0;
+        z-index: 1;
+      }
+
+      .settings-content {
+        padding: 20px;
+      }
+
+      .setting-item {
+        margin-bottom: 25px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid #e9ecef;
+      }
+
+      .setting-item:last-child {
+        border-bottom: none;
+      }
+
+      .setting-label {
+        font-weight: 600;
+        margin-bottom: 10px;
+        color: #495057;
+      }
+
+      .theme-toggle {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+      }
+
+      .toggle-switch {
+        position: relative;
+        width: 60px;
+        height: 30px;
+        background: #ccc;
+        border-radius: 15px;
+        cursor: pointer;
+        transition: background 0.3s ease;
+      }
+
+      .toggle-switch.active {
+        background: #667eea;
+      }
+
+      .toggle-slider {
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 24px;
+        height: 24px;
+        background: white;
+        border-radius: 50%;
+        transition: transform 0.3s ease;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+      }
+
+      .toggle-switch.active .toggle-slider {
+        transform: translateX(30px);
+      }
+
+      .color-picker-container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 10px;
+      }
+
+      .color-option {
+        width: 40px;
+        height: 40px;
+        border-radius: 8px;
+        cursor: pointer;
+        border: 3px solid transparent;
+        transition: all 0.3s ease;
+        position: relative;
+      }
+
+      .color-option.active {
+        border-color: #333;
+        transform: scale(1.1);
+      }
+
+      .color-option::after {
+        content: "✓";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        color: white;
+        font-weight: bold;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+      }
+
+      .color-option.active::after {
+        opacity: 1;
+      }
+
+      .custom-color-input {
+        width: 100%;
+        height: 40px;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+
+      /* Dark Mode Styles */
+      body.dark-mode {
+        background-color: #1a1a1a;
+        color: #e0e0e0;
+      }
+
+      body.dark-mode .main-content {
+        background-color: #1a1a1a;
+      }
+
+      body.dark-mode .card {
+        background-color: #2d2d2d;
+        color: #e0e0e0;
+        border: 1px solid #404040;
+      }
+
+      body.dark-mode .settings-panel {
+        background-color: #2d2d2d;
+        color: #e0e0e0;
+      }
+
+      body.dark-mode .setting-item {
+        border-bottom-color: #404040;
+      }
+
+      body.dark-mode .setting-label {
+        color: #e0e0e0;
+      }
+
+      body.dark-mode .chat-container {
+        background-color: #2d2d2d;
+        border-color: #404040;
+      }
+
+      body.dark-mode .message.user {
+        background-color: #3a4a6b;
+      }
+
+      body.dark-mode .message.bot {
+        background-color: #404040;
+      }
+
+      body.dark-mode .upload-area {
+        background-color: #2d2d2d;
+        border-color: #404040;
+        color: #e0e0e0;
+      }
+
+      body.dark-mode .upload-area:hover {
+        border-color: #667eea;
+        background-color: #3a3a3a;
+      }
+
+      /* Additional Dark Mode Styles for Data Visibility */
+      body.dark-mode .table {
+        background-color: #2d2d2d;
+        color: #e0e0e0;
+      }
+
+      body.dark-mode .table th,
+      body.dark-mode .table td {
+        border-color: #404040;
+        color: #e0e0e0;
+      }
+
+      body.dark-mode .table-striped tbody tr:nth-of-type(odd) {
+        background-color: #3a3a3a;
+      }
+
+      body.dark-mode .table-hover tbody tr:hover {
+        background-color: #404040;
+      }
+
+      body.dark-mode .form-control {
+        background-color: #3a3a3a;
+        border-color: #555;
+        color: #e0e0e0;
+      }
+
+      body.dark-mode .form-control:focus {
+        background-color: #3a3a3a;
+        border-color: #667eea;
+        color: #e0e0e0;
+        box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+      }
+
+      body.dark-mode .form-select {
+        background-color: #3a3a3a;
+        border-color: #555;
+        color: #e0e0e0;
+      }
+
+      body.dark-mode .form-label {
+        color: #e0e0e0;
+      }
+
+      body.dark-mode .text-muted {
+        color: #aaa !important;
+      }
+
+      body.dark-mode .text-dark {
+        color: #e0e0e0 !important;
+      }
+
+      body.dark-mode .bg-light {
+        background-color: #3a3a3a !important;
+      }
+
+      body.dark-mode .border {
+        border-color: #404040 !important;
+      }
+
+      body.dark-mode .list-group-item {
+        background-color: #2d2d2d;
+        border-color: #404040;
+        color: #e0e0e0;
+      }
+
+      body.dark-mode .alert {
+        background-color: #3a3a3a;
+        border-color: #555;
+        color: #e0e0e0;
+      }
+
+      body.dark-mode .modal-content {
+        background-color: #2d2d2d;
+        color: #e0e0e0;
+      }
+
+      body.dark-mode .modal-header {
+        border-bottom-color: #404040;
+      }
+
+      body.dark-mode .modal-footer {
+        border-top-color: #404040;
+      }
+
+      body.dark-mode .dropdown-menu {
+        background-color: #2d2d2d;
+        border-color: #404040;
+      }
+
+      body.dark-mode .dropdown-item {
+        color: #e0e0e0;
+      }
+
+      body.dark-mode .dropdown-item:hover {
+        background-color: #404040;
+        color: #e0e0e0;
+      }
+
+      body.dark-mode .navbar {
+        background-color: #2d2d2d !important;
+      }
+
+      body.dark-mode .navbar-brand,
+      body.dark-mode .navbar-nav .nav-link {
+        color: #e0e0e0 !important;
+      }
+
+      body.dark-mode .card-header {
+        background-color: #3a3a3a;
+        border-bottom-color: #404040;
+        color: #e0e0e0;
+      }
+
+      body.dark-mode .card-footer {
+        background-color: #3a3a3a;
+        border-top-color: #404040;
+        color: #e0e0e0;
+      }
+
+      body.dark-mode .badge {
+        color: #fff;
+      }
+
+      body.dark-mode .btn-outline-primary {
+        color: #667eea;
+        border-color: #667eea;
+      }
+
+      body.dark-mode .btn-outline-primary:hover {
+        background-color: #667eea;
+        border-color: #667eea;
+        color: #fff;
+      }
+
+      body.dark-mode .pagination .page-link {
+        background-color: #2d2d2d;
+        border-color: #404040;
+        color: #e0e0e0;
+      }
+
+      body.dark-mode .pagination .page-link:hover {
+        background-color: #404040;
+        border-color: #555;
+        color: #e0e0e0;
+      }
+
+      body.dark-mode .pagination .page-item.active .page-link {
+        background-color: #667eea;
+        border-color: #667eea;
+      }
+
+      body.dark-mode h1,
+      body.dark-mode h2,
+      body.dark-mode h3,
+      body.dark-mode h4,
+      body.dark-mode h5,
+      body.dark-mode h6 {
+        color: #e0e0e0;
+      }
+
+      body.dark-mode p,
+      body.dark-mode span,
+      body.dark-mode div {
+        color: #e0e0e0;
+      }
+
+      body.dark-mode .text-primary {
+        color: #667eea !important;
+      }
+
+      body.dark-mode .text-secondary {
+        color: #aaa !important;
+      }
+
+      body.dark-mode .text-success {
+        color: #28a745 !important;
+      }
+
+      body.dark-mode .text-danger {
+        color: #dc3545 !important;
+      }
+
+      body.dark-mode .text-warning {
+        color: #ffc107 !important;
+      }
+
+      body.dark-mode .text-info {
+        color: #17a2b8 !important;
+      }
+    </style>
+    {% block extra_css %}{% endblock %}
+  </head>
+  <body>
+    <!-- Header -->
+    <header class="app-header">
+      <div class="container-fluid">
+        <div class="d-flex justify-content-between align-items-center py-2">
+          <div class="header-brand">
+            <i class="fas fa-graduation-cap me-2"></i>
+            <span class="fw-bold">Virtual Teaching Smart Assistant</span>
+          </div>
+          {% if current_user.is_authenticated %}
+          <div class="header-user-info">
+            <span class="me-3">Welcome, {{ current_user.name }}</span>
+            <span class="badge bg-primary">
+              {{ current_user.role.title() }}
+            </span>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </header>
+
+    <!-- Hamburger Menu Button - Only show on dashboard pages -->
+    {% if current_user.is_authenticated %}
+    <button
+      class="hamburger-menu"
+      id="hamburgerBtn"
+      onclick="toggleSidebar()"
+      aria-label="Toggle navigation menu"
+      aria-expanded="false"
+      aria-controls="sidebar"
+    >
+      <i class="fas fa-bars" aria-hidden="true"></i>
+    </button>
+
+    <!-- Sidebar Overlay -->
+    <div
+      class="sidebar-overlay"
+      id="sidebarOverlay"
+      onclick="closeSidebar()"
+    ></div>
+
+    <!-- Settings Panel -->
+    <div class="settings-panel" id="settingsPanel">
+      <div class="settings-header">
+        <div class="d-flex justify-content-between align-items-center">
+          <h5 class="mb-0"><i class="fas fa-cog me-2"></i>Settings</h5>
+          <button class="btn btn-link text-white p-0" onclick="closeSettings()">
+            <i class="fas fa-times fa-lg"></i>
+          </button>
+        </div>
+      </div>
+      <div class="settings-content">
+        <!-- Theme Toggle -->
+        <div class="setting-item">
+          <div class="setting-label">
+            <i class="fas fa-moon me-2"></i>Dark Mode
+          </div>
+          <div class="theme-toggle">
+            <span>Light</span>
+            <div class="toggle-switch" id="themeToggle" onclick="toggleTheme()">
+              <div class="toggle-slider"></div>
+            </div>
+            <span>Dark</span>
+          </div>
+        </div>
+
+        <!-- Color Picker -->
+        <div class="setting-item">
+          <div class="setting-label">
+            <i class="fas fa-palette me-2"></i>Theme Color
+          </div>
+          <div class="color-picker-container">
+            <div
+              class="color-option active"
+              style="
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+              "
+              onclick="selectColor('default')"
+            ></div>
+            <div
+              class="color-option"
+              onclick="selectColor('navy')"
+              style="
+                background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+              "
+            ></div>
+            <div
+              class="color-option"
+              onclick="selectColor('forest')"
+              style="
+                background: linear-gradient(135deg, #134e5e 0%, #71b280 100%);
+              "
+            ></div>
+            <div
+              class="color-option"
+              onclick="selectColor('purple')"
+              style="
+                background: linear-gradient(135deg, #5f27cd 0%, #341f97 100%);
+              "
+            ></div>
+            <div
+              class="color-option"
+              onclick="selectColor('slate')"
+              style="
+                background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+              "
+            ></div>
+            <div
+              class="color-option"
+              onclick="selectColor('crimson')"
+              style="
+                background: linear-gradient(135deg, #c0392b 0%, #8e44ad 100%);
+              "
+            ></div>
+            <div
+              class="color-option"
+              onclick="selectColor('emerald')"
+              style="
+                background: linear-gradient(135deg, #16a085 0%, #f4d03f 100%);
+              "
+            ></div>
+            <div
+              class="color-option"
+              onclick="selectColor('ocean')"
+              style="
+                background: linear-gradient(135deg, #2980b9 0%, #6bb6ff 100%);
+              "
+            ></div>
+          </div>
+          <div class="mt-3">
+            <label class="setting-label" for="customColorPicker"
+              >Custom Color:</label
+            >
+            <input
+              type="color"
+              class="custom-color-input"
+              id="customColorPicker"
+              onchange="selectCustomColor(this.value)"
+              value="#667eea"
+              aria-label="Select custom theme color"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="container-fluid">
+      <div class="row">
+        <!-- Sidebar -->
+        {% if current_user.is_authenticated %}
+        <div
+          class="sidebar p-3"
+          id="sidebar"
+          role="navigation"
+          aria-label="Main navigation"
+        >
+          <div class="text-center mb-4">
+            <h4>
+              <i class="fas fa-graduation-cap" aria-hidden="true"></i> VTA
+            </h4>
+            <small>
+              {% if current_user.__class__.__name__ == 'Superuser' %} Superuser
+              {% else %} {{ current_user.role.title() }} {% endif %}
+            </small>
+          </div>
+
+          <nav class="nav flex-column" role="menu">
+            {% if current_user.__class__.__name__ == 'Superuser' or
+            current_user.role == 'superuser' %}
+            <a
+              class="nav-link"
+              href="{{ url_for('superuser_dashboard') }}"
+              role="menuitem"
+            >
+              <i class="fas fa-tachometer-alt" aria-hidden="true"></i> Dashboard
+            </a>
+            <a
+              class="nav-link"
+              href="#"
+              data-bs-toggle="modal"
+              data-bs-target="#addTeacherModal"
+              role="menuitem"
+              aria-label="Add new teacher"
+            >
+              <i class="fas fa-user-plus" aria-hidden="true"></i> Add Teacher
+            </a>
+            <a
+              class="nav-link"
+              href="#"
+              data-bs-toggle="modal"
+              data-bs-target="#addStudentSuperuserModal"
+            >
+              <i class="fas fa-user-graduate"></i> Add Student
+            </a>
+            <a class="nav-link" href="#" onclick="loadActivities()">
+              <i class="fas fa-chart-line"></i> Activities
+            </a>
+            {% elif current_user.__class__.__name__ == 'Teacher' %}
+            <a class="nav-link" href="{{ url_for('teacher_dashboard') }}">
+              <i class="fas fa-tachometer-alt"></i> Dashboard
+            </a>
+            <a
+              class="nav-link"
+              href="#"
+              data-bs-toggle="modal"
+              data-bs-target="#addStudentModal"
+            >
+              <i class="fas fa-user-graduate"></i> Add Student
+            </a>
+            <a
+              class="nav-link"
+              href="#"
+              data-bs-toggle="modal"
+              data-bs-target="#uploadDocumentModal"
+            >
+              <i class="fas fa-upload"></i> Upload Document
+            </a>
+            <a class="nav-link" href="#" onclick="loadMyStudents()">
+              <i class="fas fa-users"></i> My Students
+            </a>
+            {% elif current_user.__class__.__name__ == 'Student' %}
+            <a class="nav-link" href="{{ url_for('student_dashboard') }}">
+              <i class="fas fa-tachometer-alt"></i> Dashboard
+            </a>
+            <a class="nav-link" href="#" onclick="showProfileModal()">
+              <i class="fas fa-user"></i> Profile
+            </a>
+            {% endif %}
+
+            <hr class="my-3" />
+            <a class="nav-link" href="#" onclick="toggleSettings()">
+              <i class="fas fa-cog"></i> Settings
+            </a>
+            <a class="nav-link" href="{{ url_for('logout') }}">
+              <i class="fas fa-sign-out-alt"></i> Logout
+            </a>
+          </nav>
+        </div>
+        {% endif %}
+
+        <!-- Main Content -->
+        <div class="main-content p-4">
+          {% if not current_user.is_authenticated %}
+          <nav class="navbar navbar-expand-lg navbar-light bg-white mb-4">
+            <div class="container-fluid">
+              <a class="navbar-brand" href="{{ url_for('index') }}">
+                <i class="fas fa-graduation-cap"></i> Virtual Teaching Smart
+                Assistant
+              </a>
+              <div class="navbar-nav ms-auto">
+                <a
+                  class="nav-link"
+                  href="#"
+                  data-bs-toggle="modal"
+                  data-bs-target="#contactSalesModal"
+                  >Contact Sales</a
+                >
+                <a class="nav-link" href="{{ url_for('login') }}">Login</a>
+              </div>
+            </div>
+          </nav>
+          {% endif %}
+
+          <!-- Flash Messages -->
+          {% with messages = get_flashed_messages(with_categories=true) %} {% if
+          messages %} {% for category, message in messages %}
+          <div
+            class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show"
+            role="alert"
+          >
+            {{ message }}
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="alert"
+              aria-label="Close"
+            ></button>
+          </div>
+          {% endfor %} {% endif %} {% endwith %} {% block content %}{% endblock
+          %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <!-- Chart.js for creating attractive charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- jsPDF for PDF generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script>
+      function showBootstrapToast(type, message) {
+        var container = document.getElementById("globalToastContainer");
+        if (!container) {
+          container = document.createElement("div");
+          container.id = "globalToastContainer";
+          container.className =
+            "toast-container position-fixed top-0 end-0 p-3";
+          container.style.zIndex = "1055";
+          document.body.appendChild(container);
+        }
+        var toastId = "t" + Date.now() + Math.random().toString(16).slice(2);
+        var colorClass =
+          type === "success"
+            ? "bg-success"
+            : type === "error"
+            ? "bg-danger"
+            : "bg-info";
+        var icon =
+          type === "success"
+            ? "fa-check-circle"
+            : type === "error"
+            ? "fa-exclamation-circle"
+            : "fa-info-circle";
+        var wrapper = document.createElement("div");
+        wrapper.innerHTML =
+          '<div id="' +
+          toastId +
+          '" class="toast align-items-center text-white ' +
+          colorClass +
+          ' border-0" role="alert" aria-live="assertive" aria-atomic="true"><div class="d-flex"><div class="toast-body"><i class="fas ' +
+          icon +
+          ' me-2"></i>' +
+          message +
+          '</div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button></div></div>';
+        container.appendChild(wrapper.firstElementChild);
+        var toastEl = document.getElementById(toastId);
+        var toast = new bootstrap.Toast(toastEl, {
+          autohide: true,
+          delay: 3500,
+        });
+        toast.show();
+      }
+      document.addEventListener("DOMContentLoaded", function () {
+        var alerts = document.querySelectorAll('.alert[role="alert"]');
+        alerts.forEach(function (el) {
+          var msg = el.textContent.trim();
+          var cls = el.className || "";
+          var type =
+            cls.indexOf("alert-success") !== -1
+              ? "success"
+              : cls.indexOf("alert-danger") !== -1
+              ? "error"
+              : "info";
+          if (msg) {
+            showBootstrapToast(type, msg);
+          }
+          el.parentNode && el.parentNode.removeChild(el);
+        });
+      });
+    </script>
+
+    <!-- Sidebar Toggle JavaScript -->
+    {% if current_user.is_authenticated %}
+    <script>
+      function toggleSidebar() {
+        const sidebar = document.getElementById("sidebar");
+
+        if (sidebar.classList.contains("show")) {
+          closeSidebar();
+        } else {
+          openSidebar();
+        }
+      }
+
+      function openSidebar() {
+        const sidebar = document.getElementById("sidebar");
+        const overlay = document.getElementById("sidebarOverlay");
+        const mainContent = document.querySelector(".main-content");
+        const hamburgerIcon = document.querySelector(".hamburger-menu i");
+        const header = document.querySelector(".app-header");
+        const footer = document.querySelector(".app-footer");
+
+        sidebar.classList.add("show");
+        overlay.classList.add("show");
+
+        // Only push content on larger screens
+        if (window.innerWidth > 992) {
+          mainContent.classList.add("sidebar-open");
+          // Adjust header and footer on larger screens
+          if (header && footer) {
+            header.classList.add("sidebar-open");
+            footer.classList.add("sidebar-open");
+          }
+        }
+
+        // Change hamburger icon to close icon
+        hamburgerIcon.className = "fas fa-times";
+      }
+
+      function closeSidebar() {
+        const sidebar = document.getElementById("sidebar");
+        const overlay = document.getElementById("sidebarOverlay");
+        const mainContent = document.querySelector(".main-content");
+        const hamburgerIcon = document.querySelector(".hamburger-menu i");
+        const header = document.querySelector(".app-header");
+        const footer = document.querySelector(".app-footer");
+
+        sidebar.classList.remove("show");
+        overlay.classList.remove("show");
+        mainContent.classList.remove("sidebar-open");
+
+        // Restore header and footer to normal size
+        if (header && footer) {
+          header.classList.remove("sidebar-open");
+          footer.classList.remove("sidebar-open");
+        }
+
+        // Change close icon back to hamburger icon
+        hamburgerIcon.className = "fas fa-bars";
+      }
+
+      // Close sidebar when clicking on a navigation link
+      document.addEventListener("DOMContentLoaded", function () {
+        const navLinks = document.querySelectorAll(".sidebar .nav-link");
+        navLinks.forEach((link) => {
+          link.addEventListener("click", function () {
+            // Small delay to allow navigation to complete
+            setTimeout(closeSidebar, 100);
+          });
+        });
+      });
+
+      // Settings Panel Functions
+      function toggleSettings() {
+        const settingsPanel = document.getElementById("settingsPanel");
+        if (settingsPanel.classList.contains("show")) {
+          closeSettings();
+        } else {
+          openSettings();
+        }
+      }
+
+      function openSettings() {
+        const settingsPanel = document.getElementById("settingsPanel");
+        settingsPanel.classList.add("show");
+        // Close sidebar if open
+        closeSidebar();
+      }
+
+      function closeSettings() {
+        const settingsPanel = document.getElementById("settingsPanel");
+        settingsPanel.classList.remove("show");
+      }
+
+      // Theme Toggle Functions
+      function toggleTheme() {
+        const body = document.body;
+        const themeToggle = document.getElementById("themeToggle");
+
+        if (body.classList.contains("dark-mode")) {
+          body.classList.remove("dark-mode");
+          themeToggle.classList.remove("active");
+          localStorage.setItem("theme", "light");
+        } else {
+          body.classList.add("dark-mode");
+          themeToggle.classList.add("active");
+          localStorage.setItem("theme", "dark");
+        }
+      }
+
+      // Color Selection Functions
+      const colorThemes = {
+        default: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
+        navy: "linear-gradient(135deg, #1e3c72 0%, #2a5298 100%)",
+        forest: "linear-gradient(135deg, #134e5e 0%, #71b280 100%)",
+        purple: "linear-gradient(135deg, #5f27cd 0%, #341f97 100%)",
+        slate: "linear-gradient(135deg, #2c3e50 0%, #34495e 100%)",
+        crimson: "linear-gradient(135deg, #c0392b 0%, #8e44ad 100%)",
+        emerald: "linear-gradient(135deg, #16a085 0%, #f4d03f 100%)",
+        ocean: "linear-gradient(135deg, #2980b9 0%, #6bb6ff 100%)",
+      };
+
+      function selectColor(colorName) {
+        // Remove active class from all color options
+        document.querySelectorAll(".color-option").forEach((option) => {
+          option.classList.remove("active");
+        });
+
+        // Add active class to selected option
+        if (event && event.target) {
+          event.target.classList.add("active");
+        }
+
+        // Apply the color theme
+        applyColorTheme(colorThemes[colorName]);
+
+        // Save to localStorage
+        localStorage.setItem("selectedColor", colorName);
+        localStorage.setItem("customColor", "");
+      }
+
+      function selectCustomColor(color) {
+        // Remove active class from all predefined color options
+        document.querySelectorAll(".color-option").forEach((option) => {
+          option.classList.remove("active");
+        });
+
+        // Create gradient from the selected color
+        const customGradient = `linear-gradient(135deg, ${color} 0%, ${adjustBrightness(
+          color,
+          -20
+        )} 100%)`;
+        applyColorTheme(customGradient);
+
+        // Save to localStorage
+        localStorage.setItem("selectedColor", "custom");
+        localStorage.setItem("customColor", color);
+      }
+
+      function applyColorTheme(gradient) {
+        // Apply to sidebar
+        const sidebar = document.querySelector(".sidebar");
+        if (sidebar) {
+          sidebar.style.background = gradient;
+        }
+
+        // Apply to settings header
+        const settingsHeader = document.querySelector(".settings-header");
+        if (settingsHeader) {
+          settingsHeader.style.background = gradient;
+        }
+
+        // Apply to buttons
+        const buttons = document.querySelectorAll(".btn-primary");
+        buttons.forEach((btn) => {
+          btn.style.background = gradient;
+          btn.style.border = "none";
+          btn.style.boxShadow = "0 4px 15px rgba(0,0,0,0.2)";
+        });
+
+        // Apply to navbar brand
+        const navbarBrand = document.querySelector(".navbar-brand");
+        if (navbarBrand) {
+          navbarBrand.style.background = gradient;
+          navbarBrand.style.webkitBackgroundClip = "text";
+          navbarBrand.style.webkitTextFillColor = "transparent";
+          navbarBrand.style.backgroundClip = "text";
+        }
+
+        // Apply to dashboard cards consistently
+        const primaryCards = document.querySelectorAll(".card.bg-primary");
+        primaryCards.forEach((card) => {
+          card.style.background = gradient;
+          card.style.boxShadow = "0 8px 25px rgba(0,0,0,0.15)";
+          card.classList.remove("bg-primary");
+        });
+
+        const successCards = document.querySelectorAll(".card.bg-success");
+        successCards.forEach((card) => {
+          card.style.background = gradient;
+          card.style.boxShadow = "0 8px 25px rgba(0,0,0,0.15)";
+          card.classList.remove("bg-success");
+        });
+
+        const infoCards = document.querySelectorAll(".card.bg-info");
+        infoCards.forEach((card) => {
+          card.style.background = gradient;
+          card.style.boxShadow = "0 8px 25px rgba(0,0,0,0.15)";
+          card.classList.remove("bg-info");
+        });
+
+        const warningCards = document.querySelectorAll(".card.bg-warning");
+        warningCards.forEach((card) => {
+          card.style.background = gradient;
+          card.style.boxShadow = "0 8px 25px rgba(0,0,0,0.15)";
+          card.classList.remove("bg-warning");
+        });
+
+        // Apply to badges consistently
+        const primaryBadges = document.querySelectorAll(".badge.bg-primary");
+        primaryBadges.forEach((badge) => {
+          badge.style.background = gradient;
+          badge.classList.remove("bg-primary");
+        });
+
+        // Apply to tab navigation
+        const navTabs = document.querySelectorAll(".nav-tabs .nav-link.active");
+        navTabs.forEach((tab) => {
+          tab.style.background = gradient;
+          tab.style.borderColor = gradient;
+          tab.style.color = "white";
+        });
+
+        // Apply to card headers consistently
+        const cardHeaders = document.querySelectorAll(".card-header");
+        cardHeaders.forEach((header) => {
+          if (
+            header.style.background === "" ||
+            header.style.background.includes("linear-gradient")
+          ) {
+            header.style.background = gradient;
+            header.style.color = "white";
+          }
+        });
+
+        const profileBanners = document.querySelectorAll(".profile-banner");
+        profileBanners.forEach((banner) => {
+          banner.style.background = gradient;
+        });
+      }
+
+      function adjustBrightness(color, percent) {
+        const num = parseInt(color.replace("#", ""), 16);
+        const amt = Math.round(2.55 * percent);
+        const R = (num >> 16) + amt;
+        const G = ((num >> 8) & 0x00ff) + amt;
+        const B = (num & 0x0000ff) + amt;
+        return (
+          "#" +
+          (
+            0x1000000 +
+            (R < 255 ? (R < 1 ? 0 : R) : 255) * 0x10000 +
+            (G < 255 ? (G < 1 ? 0 : G) : 255) * 0x100 +
+            (B < 255 ? (B < 1 ? 0 : B) : 255)
+          )
+            .toString(16)
+            .slice(1)
+        );
+      }
+
+      // Load saved theme and colors only on dashboard pages
+      document.addEventListener("DOMContentLoaded", function () {
+        // Load theme
+        const savedTheme = localStorage.getItem("theme");
+        if (savedTheme === "dark") {
+          document.body.classList.add("dark-mode");
+          document.getElementById("themeToggle").classList.add("active");
+        }
+
+        // Load color
+        const savedColor = localStorage.getItem("selectedColor");
+        const customColor = localStorage.getItem("customColor");
+
+        if (savedColor === "custom" && customColor) {
+          document.getElementById("customColorPicker").value = customColor;
+          selectCustomColor(customColor);
+        } else if (savedColor && colorThemes[savedColor]) {
+          // Find and activate the saved color option
+          const colorOptions = document.querySelectorAll(".color-option");
+          colorOptions.forEach((option, index) => {
+            const colorNames = Object.keys(colorThemes);
+            if (colorNames[index] === savedColor) {
+              option.classList.add("active");
+              applyColorTheme(colorThemes[savedColor]);
+            }
+          });
+        }
+      });
+
+      // Profile Modal Function - Available globally for students
+      function showProfileModal() {
+        const profileModal = document.getElementById("profileModal");
+        if (profileModal) {
+          const modal = new bootstrap.Modal(profileModal);
+          modal.show();
+        }
+      }
+    </script>
+    {% endif %}
+
+    <!-- Contact Sales Modal -->
+    <div
+      class="modal fade"
+      id="contactSalesModal"
+      tabindex="-1"
+      aria-labelledby="contactSalesModalLabel"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+          <div class="modal-header text-white" style="background: #0d6efd">
+            <h5 class="modal-title" id="contactSalesModalLabel">
+              <i class="fas fa-handshake me-2"></i>Contact Sales Team
+            </h5>
+            <button
+              type="button"
+              class="btn-close btn-close-white"
+              data-bs-dismiss="modal"
+              aria-label="Close"
+            ></button>
+          </div>
+          <div class="modal-body">
+            <form id="contactSalesForm">
+              <div class="row">
+                <div class="col-md-6 mb-3">
+                  <label for="firstName" class="form-label">First Name</label>
+                  <input
+                    type="text"
+                    class="form-control"
+                    id="firstName"
+                    name="firstName"
+                    required
+                  />
+                </div>
+                <div class="col-md-6 mb-3">
+                  <label for="lastName" class="form-label"
+                    >Last Name <span class="text-danger">*</span></label
+                  >
+                  <input
+                    type="text"
+                    class="form-control"
+                    id="lastName"
+                    name="lastName"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div class="row">
+                <div class="col-md-6 mb-3">
+                  <label for="email" class="form-label"
+                    >Email Address <span class="text-danger">*</span></label
+                  >
+                  <input
+                    type="email"
+                    class="form-control"
+                    id="email"
+                    name="email"
+                    required
+                  />
+                </div>
+                <div class="col-md-6 mb-3">
+                  <label for="phone" class="form-label"
+                    >Phone Number <span class="text-danger">*</span></label
+                  >
+                  <div class="input-group">
+                    <select
+                      class="form-select"
+                      id="countryCode"
+                      name="countryCode"
+                      style="max-width: 120px"
+                      required
+                    >
+                      <option value="+1" data-flag="🇺🇸">🇺🇸 +1</option>
+                      <option value="+44" data-flag="🇬🇧">🇬🇧 +44</option>
+                      <option value="+91" data-flag="🇮🇳">🇮🇳 +91</option>
+                      <option value="+86" data-flag="🇨🇳">🇨🇳 +86</option>
+                      <option value="+81" data-flag="🇯🇵">🇯🇵 +81</option>
+                      <option value="+49" data-flag="🇩🇪">🇩🇪 +49</option>
+                      <option value="+33" data-flag="🇫🇷">🇫🇷 +33</option>
+                      <option value="+39" data-flag="🇮🇹">🇮🇹 +39</option>
+                      <option value="+34" data-flag="🇪🇸">🇪🇸 +34</option>
+                      <option value="+7" data-flag="🇷🇺">🇷🇺 +7</option>
+                      <option value="+55" data-flag="🇧🇷">🇧🇷 +55</option>
+                      <option value="+61" data-flag="🇦🇺">🇦🇺 +61</option>
+                      <option value="+82" data-flag="🇰🇷">🇰🇷 +82</option>
+                      <option value="+92" data-flag="🇵🇰">🇵🇰 +92</option>
+                    </select>
+                    <input
+                      type="tel"
+                      class="form-control"
+                      id="phone"
+                      name="phone"
+                      placeholder="Enter phone number"
+                      required
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div class="mb-3">
+                <label for="address" class="form-label"
+                  >Residential Address <span class="text-danger">*</span></label
+                >
+                <textarea
+                  class="form-control"
+                  id="address"
+                  name="address"
+                  rows="3"
+                  placeholder="Enter your complete residential address"
+                  required
+                ></textarea>
+              </div>
+
+              <div class="mb-3">
+                <label for="productDescription" class="form-label"
+                  >Product Description <span class="text-danger">*</span></label
+                >
+                <textarea
+                  class="form-control"
+                  id="productDescription"
+                  name="productDescription"
+                  rows="4"
+                  placeholder="Please describe the product or service you're interested in..."
+                  required
+                ></textarea>
+              </div>
+
+              <div class="text-muted small mb-3">
+                <i class="fas fa-info-circle me-1"></i>
+                All fields marked with <span class="text-danger">*</span> are
+                required. Your information will be sent securely to our sales
+                team.
+              </div>
+            </form>
+          </div>
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="btn btn-secondary"
+              data-bs-dismiss="modal"
+            >
+              <i class="fas fa-times me-1"></i>Cancel
+            </button>
+            <button
+              type="button"
+              class="btn btn-primary"
+              onclick="shareViaEmail()"
+            >
+              <i class="fas fa-share me-1"></i>Share
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      function openGmailLink(subject, body) {
+        try {
+          // Create Gmail compose URL (more reliable than mailto)
+          const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=rajaazkeel20218@gmail.com&su=${encodeURIComponent(
+            subject
+          )}&body=${encodeURIComponent(body)}`;
+
+          // Open Gmail in a new tab
+          const newWindow = window.open(gmailUrl, "_blank");
+
+          // Check if popup was blocked
+          if (
+            !newWindow ||
+            newWindow.closed ||
+            typeof newWindow.closed == "undefined"
+          ) {
+            // Popup blocked, show alternatives
+            const alternatives =
+              `Popup blocked! Try these alternatives:\n\n` +
+              `1. Click OK to copy the Gmail link and paste it in your browser\n\n` +
+              `2. Or manually compose an email to: rajaazkeel20218@gmail.com`;
+
+            if (confirm(alternatives)) {
+              navigator.clipboard
+                .writeText(gmailUrl)
+                .then(() => {
+                  alert(
+                    "Gmail link copied to clipboard! Paste it in your browser to open Gmail."
+                  );
+                })
+                .catch(() => {
+                  prompt("Copy this Gmail link manually:", gmailUrl);
+                });
+            }
+          } else {
+            // Gmail opened successfully
+            alert("Gmail opened in a new tab! Please check your browser tabs.");
+          }
+        } catch (error) {
+          // Fallback if everything fails
+          alert(
+            "Unable to open Gmail automatically. Please copy the link manually."
+          );
+          const fallbackUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=rajaazkeel20218@gmail.com`;
+          prompt("Copy this Gmail link:", fallbackUrl);
+        }
+      }
+
+      function shareViaEmail() {
+        const form = document.getElementById("contactSalesForm");
+
+        // Validate form
+        if (!form.checkValidity()) {
+          form.reportValidity();
+          return;
+        }
+
+        // Get form data
+        const formData = new FormData(form);
+        const firstName = formData.get("firstName");
+        const lastName = formData.get("lastName");
+        const email = formData.get("email");
+        const countryCode = formData.get("countryCode");
+        const phone = formData.get("phone");
+        const address = formData.get("address");
+        const productDescription = formData.get("productDescription");
+
+        // Create email subject and body
+        const subject = `Contact Sales Inquiry from ${firstName} ${lastName}`;
+        const body = `New Contact Sales Inquiry
+
+Customer Information:
+Name: ${firstName} ${lastName}
+Email: ${email}
+Phone: ${countryCode} ${phone}
+Address: ${address}
+
+Product Description:
+${productDescription}
+
+This inquiry was submitted through the Virtual Teaching Assistant website.
+Please respond to the customer at: ${email}`;
+
+        // Subject and body are already defined above for Gmail URL
+
+        // Store subject and body in global variables for the modal
+        window.currentEmailSubject = subject;
+        window.currentEmailBody = body;
+
+        // Create a modal with clickable Gmail link
+        const linkModal = document.createElement("div");
+        linkModal.innerHTML = `
+                <div class="modal fade" id="gmailLinkModal" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header bg-primary text-white">
+                                <h5 class="modal-title">
+                                    <i class="fas fa-envelope me-2"></i>Gmail Link Ready
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body text-center">
+                                <p class="mb-3">Click the button below to send your message via Gmail:</p>
+                                <div class="alert alert-info">
+                                    <strong>To:</strong> rajaazkeel20218@gmail.com
+                                </div>
+                                <button type="button" class="btn btn-success btn-lg" onclick="openGmailLink(window.currentEmailSubject, window.currentEmailBody)">
+                                    <i class="fas fa-external-link-alt me-2"></i>Open Gmail
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        document.body.appendChild(linkModal);
+
+        // Show the Gmail link modal
+        const gmailModal = new bootstrap.Modal(
+          document.getElementById("gmailLinkModal")
+        );
+        gmailModal.show();
+
+        // Clean up modal when closed
+        document
+          .getElementById("gmailLinkModal")
+          .addEventListener("hidden.bs.modal", function () {
+            document.body.removeChild(linkModal);
+          });
+
+        // Reset form and close modal
+        form.reset();
+        const modal = bootstrap.Modal.getInstance(
+          document.getElementById("contactSalesModal")
+        );
+        if (modal) {
+          modal.hide();
+        }
+      }
+
+      // Individual Card Color Customization
+      let currentCardType = "";
+      let selectedCardColor = "";
+
+      function openCardColorPicker(cardType) {
+        currentCardType = cardType;
+        const cardTypeName = document.getElementById("cardTypeName");
+        cardTypeName.textContent =
+          cardType.charAt(0).toUpperCase() + cardType.slice(1);
+
+        // Load saved color if exists
+        const savedColor = localStorage.getItem(`cardColor_${cardType}`);
+        if (savedColor) {
+          selectedCardColor = savedColor;
+          // Highlight the selected color option
+          highlightSelectedCardColor(savedColor);
+        }
+
+        document.getElementById("cardColorModal").style.display = "block";
+      }
+
+      function closeCardColorPicker() {
+        document.getElementById("cardColorModal").style.display = "none";
+        currentCardType = "";
+        selectedCardColor = "";
+        // Remove all selected highlights
+        document.querySelectorAll(".card-color-option").forEach((option) => {
+          option.classList.remove("selected");
+        });
+      }
+
+      function selectCardColor(color) {
+        selectedCardColor = color;
+
+        // Remove previous selections
+        document.querySelectorAll(".card-color-option").forEach((option) => {
+          option.classList.remove("selected");
+        });
+
+        // Highlight selected color
+        highlightSelectedCardColor(color);
+
+        // Update custom color picker if it's a hex color
+        if (color.startsWith("#")) {
+          document.getElementById("cardCustomColorPicker").value = color;
+          selectedCardColor = `linear-gradient(135deg, ${color} 0%, ${adjustBrightness(
+            color,
+            -20
+          )} 100%)`;
+        }
+      }
+
+      function highlightSelectedCardColor(color) {
+        document.querySelectorAll(".card-color-option").forEach((option) => {
+          const optionStyle = option.getAttribute("style");
+          if (optionStyle && optionStyle.includes(color)) {
+            option.classList.add("selected");
+          }
+        });
+      }
+
+      function applyCardColor() {
+        if (currentCardType && selectedCardColor) {
+          const cardElement = document.getElementById(`${currentCardType}Card`);
+          if (cardElement) {
+            cardElement.style.background = selectedCardColor;
+
+            // Save to localStorage
+            localStorage.setItem(
+              `cardColor_${currentCardType}`,
+              selectedCardColor
+            );
+
+            // Show success message
+            showNotification(
+              `${
+                currentCardType.charAt(0).toUpperCase() +
+                currentCardType.slice(1)
+              } card color updated!`,
+              "success"
+            );
+          }
+        }
+        closeCardColorPicker();
+      }
+
+      function adjustBrightness(hex, percent) {
+        // Remove # if present
+        hex = hex.replace("#", "");
+
+        // Parse r, g, b values
+        const num = parseInt(hex, 16);
+        const amt = Math.round(2.55 * percent);
+        const R = (num >> 16) + amt;
+        const G = ((num >> 8) & 0x00ff) + amt;
+        const B = (num & 0x0000ff) + amt;
+
+        return (
+          "#" +
+          (
+            0x1000000 +
+            (R < 255 ? (R < 1 ? 0 : R) : 255) * 0x10000 +
+            (G < 255 ? (G < 1 ? 0 : G) : 255) * 0x100 +
+            (B < 255 ? (B < 1 ? 0 : B) : 255)
+          )
+            .toString(16)
+            .slice(1)
+        );
+      }
+
+      function showNotification(message, type = "info") {
+        // Create notification element
+        const notification = document.createElement("div");
+        notification.className = `alert alert-${type} position-fixed`;
+        notification.style.cssText =
+          "top: 20px; right: 20px; z-index: 9999; min-width: 300px;";
+        notification.innerHTML = `
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-check-circle me-2"></i>
+                    ${message}
+                </div>
+            `;
+
+        document.body.appendChild(notification);
+
+        // Auto remove after 3 seconds
+        setTimeout(() => {
+          if (notification.parentNode) {
+            notification.parentNode.removeChild(notification);
+          }
+        }, 3000);
+      }
+
+      // Load saved card colors on page load
+      function loadSavedCardColors() {
+        // Superuser dashboard card types
+        const superuserCardTypes = [
+          "teachers",
+          "students",
+          "quizzes",
+          "documents",
+        ];
+        // Teacher dashboard card types
+        const teacherCardTypes = [
+          "myStudents",
+          "documents",
+          "quizzesCreated",
+          "quizSubmissions",
+        ];
+        // Student dashboard card types
+        const studentCardTypes = [
+          "myDocuments",
+          "availableQuizzes",
+          "completedQuizzes",
+          "averageScore",
+        ];
+
+        // Combine all card types
+        const allCardTypes = [
+          ...superuserCardTypes,
+          ...teacherCardTypes,
+          ...studentCardTypes,
+        ];
+
+        allCardTypes.forEach((cardType) => {
+          const savedColor = localStorage.getItem(`cardColor_${cardType}`);
+          if (savedColor) {
+            const cardElement = document.getElementById(`${cardType}Card`);
+            if (cardElement) {
+              cardElement.style.background = savedColor;
+            }
+          }
+        });
+      }
+
+      // Load saved colors when page loads
+      document.addEventListener("DOMContentLoaded", function () {
+        // Load card colors (this can run on all pages)
+        loadSavedCardColors();
+        addRightClickContextMenu();
+      });
+
+      // Add right-click context menu functionality
+      function addRightClickContextMenu() {
+        const customizableCards =
+          document.querySelectorAll(".customizable-card");
+
+        customizableCards.forEach((card) => {
+          card.addEventListener("contextmenu", function (e) {
+            e.preventDefault();
+
+            // Get card type from the card ID
+            const cardId = this.id;
+            const cardType = cardId.replace("Card", "");
+
+            // Open color picker
+            openCardColorPicker(cardType);
+          });
+
+          // Add visual indicator for right-click
+          card.addEventListener("mouseenter", function () {
+            if (!this.querySelector(".right-click-hint")) {
+              const hint = document.createElement("div");
+              hint.className = "right-click-hint";
+              hint.style.cssText = `
+                            position: absolute;
+                            bottom: 5px;
+                            left: 5px;
+                            background: rgba(0,0,0,0.7);
+                            color: white;
+                            padding: 2px 6px;
+                            border-radius: 3px;
+                            font-size: 0.7rem;
+                            opacity: 0;
+                            transition: opacity 0.3s ease;
+                            pointer-events: none;
+                            z-index: 10;
+                        `;
+              hint.textContent = "Right-click to customize";
+              this.appendChild(hint);
+
+              setTimeout(() => {
+                hint.style.opacity = "1";
+              }, 100);
+            }
+          });
+
+          card.addEventListener("mouseleave", function () {
+            const hint = this.querySelector(".right-click-hint");
+            if (hint) {
+              hint.style.opacity = "0";
+              setTimeout(() => {
+                if (hint.parentNode) {
+                  hint.parentNode.removeChild(hint);
+                }
+              }, 300);
+            }
+          });
+        });
+      }
+    </script>
+
+    {% block extra_js %}{% endblock %}
+
+    <!-- Card Color Picker Modal -->
+    <div class="card-color-modal" id="cardColorModal">
+      <div class="card-color-modal-content">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="mb-0">Customize Card Color</h5>
+          <button
+            type="button"
+            class="btn-close"
+            onclick="closeCardColorPicker()"
+          ></button>
+        </div>
+        <p class="text-muted mb-3">
+          Choose a color for your <span id="cardTypeName"></span> card:
+        </p>
+
+        <div class="card-color-options">
+          <div
+            class="card-color-option"
+            style="
+              background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+            "
+            onclick="selectCardColor('linear-gradient(135deg, #007bff 0%, #0056b3 100%)')"
+          ></div>
+          <div
+            class="card-color-option"
+            style="
+              background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%);
+            "
+            onclick="selectCardColor('linear-gradient(135deg, #28a745 0%, #1e7e34 100%)')"
+          ></div>
+          <div
+            class="card-color-option"
+            style="
+              background: linear-gradient(135deg, #17a2b8 0%, #117a8b 100%);
+            "
+            onclick="selectCardColor('linear-gradient(135deg, #17a2b8 0%, #117a8b 100%)')"
+          ></div>
+          <div
+            class="card-color-option"
+            style="
+              background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%);
+            "
+            onclick="selectCardColor('linear-gradient(135deg, #ffc107 0%, #e0a800 100%)')"
+          ></div>
+          <div
+            class="card-color-option"
+            style="
+              background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+            "
+            onclick="selectCardColor('linear-gradient(135deg, #dc3545 0%, #c82333 100%)')"
+          ></div>
+          <div
+            class="card-color-option"
+            style="
+              background: linear-gradient(135deg, #6f42c1 0%, #5a32a3 100%);
+            "
+            onclick="selectCardColor('linear-gradient(135deg, #6f42c1 0%, #5a32a3 100%)')"
+          ></div>
+          <div
+            class="card-color-option"
+            style="
+              background: linear-gradient(135deg, #fd7e14 0%, #e55a00 100%);
+            "
+            onclick="selectCardColor('linear-gradient(135deg, #fd7e14 0%, #e55a00 100%)')"
+          ></div>
+          <div
+            class="card-color-option"
+            style="
+              background: linear-gradient(135deg, #20c997 0%, #17a673 100%);
+            "
+            onclick="selectCardColor('linear-gradient(135deg, #20c997 0%, #17a673 100%)')"
+          ></div>
+          <div
+            class="card-color-option"
+            style="
+              background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            "
+            onclick="selectCardColor('linear-gradient(135deg, #1e3c72 0%, #2a5298 100%)')"
+          ></div>
+          <div
+            class="card-color-option"
+            style="
+              background: linear-gradient(135deg, #134e5e 0%, #71b280 100%);
+            "
+            onclick="selectCardColor('linear-gradient(135deg, #134e5e 0%, #71b280 100%)')"
+          ></div>
+          <div
+            class="card-color-option"
+            style="
+              background: linear-gradient(135deg, #5f27cd 0%, #341f97 100%);
+            "
+            onclick="selectCardColor('linear-gradient(135deg, #5f27cd 0%, #341f97 100%)')"
+          ></div>
+          <div
+            class="card-color-option"
+            style="
+              background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            "
+            onclick="selectCardColor('linear-gradient(135deg, #2c3e50 0%, #34495e 100%)')"
+          ></div>
+        </div>
+
+        <div class="mt-3">
+          <label class="form-label">Custom Color:</label>
+          <input
+            type="color"
+            class="form-control form-control-color"
+            id="cardCustomColorPicker"
+            onchange="selectCardColor(this.value)"
+            value="#007bff"
+          />
+        </div>
+
+        <div class="mt-3 d-flex justify-content-end gap-2">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            onclick="closeCardColorPicker()"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            onclick="applyCardColor()"
+          >
+            Apply
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab Switching JavaScript -->
+    <script>
+      // Ensure tab switching works properly
+      document.addEventListener("DOMContentLoaded", function () {
+        // Initialize Bootstrap tabs
+        const tabButtons = document.querySelectorAll('[data-bs-toggle="tab"]');
+
+        tabButtons.forEach(function (tabButton) {
+          tabButton.addEventListener("click", function (e) {
+            e.preventDefault();
+
+            // Remove active class from all tabs
+            tabButtons.forEach(function (btn) {
+              btn.classList.remove("active");
+            });
+
+            // Add active class to clicked tab
+            this.classList.add("active");
+
+            // Hide all tab panes
+            const tabPanes = document.querySelectorAll(".tab-pane");
+            tabPanes.forEach(function (pane) {
+              pane.classList.remove("show", "active");
+            });
+
+            // Show target tab pane
+            const targetId = this.getAttribute("data-bs-target");
+            const targetPane = document.querySelector(targetId);
+            if (targetPane) {
+              targetPane.classList.add("show", "active");
+            }
+          });
+        });
+      });
+    </script>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <div class="container-fluid">
+        <div class="row">
+          <div class="col-md-6">
+            <p class="mb-0">
+              &copy; 2025 Virtual Teaching Smart Assistant. All rights reserved.
+            </p>
+          </div>
+          <div class="col-md-6 text-end">
+            <p class="mb-0">
+              Powered by HD Group of Technologies | Version 1.0
+            </p>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

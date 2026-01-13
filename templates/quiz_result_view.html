@@ -1,0 +1,117 @@
+{% extends "base.html" %} {% block title %}Autograded Quiz Result{% endblock %}
+{% block content %}
+<style>
+  .gradient-header {
+    background: linear-gradient(90deg, #28a745 0%, #ffc107 100%);
+    color: #fff;
+    border-radius: 0.75rem 0.75rem 0 0;
+    padding: 0.75rem 1rem;
+  }
+  #hamburgerBtn {
+    display: none !important;
+  }
+  .summary-card {
+    background: #fff;
+    border: 1px solid #e9ecef;
+    border-radius: 0.75rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  }
+  .q-card {
+    border: 1px solid #e9ecef;
+    border-radius: 0.5rem;
+    padding: 1rem;
+    margin-bottom: 0.75rem;
+    background: #fff;
+  }
+  .meta-muted {
+    color: #6c757d;
+  }
+  .badge-correct {
+    color: #198754;
+    font-weight: 600;
+  }
+  .badge-wrong {
+    color: #dc3545;
+    font-weight: 600;
+  }
+</style>
+
+<div class="container py-4">
+  <div class="summary-card mb-3">
+    <div class="d-flex justify-content-between align-items-start p-3">
+      <div>
+        <h2 class="mb-1">{{ quiz_title }}</h2>
+        {% if student_session %}
+        <div class="meta-muted">Session: {{ student_session }}</div>
+        {% endif %}
+      </div>
+      <div class="text-end">
+        <div><strong>Student:</strong> {{ student_name or 'Unknown' }}</div>
+        {% set computed_obtained = items|sum(attribute='awarded') %} {% set
+        computed_total = total if total is defined else
+        (items|sum(attribute='points')) %}
+        <div>
+          <strong>Score:</strong> {{ computed_obtained }} / {{ computed_total }}
+        </div>
+        <div class="meta-muted">Submitted: {{ submitted_at }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="summary-card">
+    <div
+      class="gradient-header d-flex justify-content-between align-items-center"
+    >
+      <span><i class="fas fa-clipboard-check"></i> Auto-graded Details</span>
+      <button class="btn btn-outline-light btn-sm" onclick="window.print()">
+        <i class="fas fa-print"></i> Print
+      </button>
+    </div>
+    <div class="p-3">
+      {% for item in items %}
+      <div class="q-card">
+        <div class="mb-2">
+          <strong>Q{{ loop.index }}.</strong> {{ item.text }}
+        </div>
+        <div class="mb-2 meta-muted">
+          Marks: {{ '0' if item.awarded == 0 else '%02d'|format(item.awarded) }}
+        </div>
+        <div class="d-flex flex-wrap gap-4">
+          <div>
+            Student Answer:
+            <span
+              class="{{ 'badge-correct' if item.is_correct else 'badge-wrong' }}"
+              >{{ item.student or 'N/A' }}</span
+            >
+          </div>
+          <div>
+            {% if item.correct and item.correct|lower != 'n/a' %} Correct
+            Answer:
+            <span class="text-dark">{{ item.correct }}</span>
+            {% else %} Feedback:
+            <span class="text-dark">
+              {% if item.is_correct %} Answer is correct {% else %} {{
+              item.explanation or 'Incorrect answer' }} {% endif %}
+            </span>
+            {% endif %}
+          </div>
+          {% if item.explanation and (item.correct is defined and (not
+          item.correct or item.correct|lower == 'n/a')) %}
+          <div class="meta-muted" style="flex-basis: 100%">
+            Details: {{ item.explanation }}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+<script>
+  (function () {
+    try {
+      localStorage.setItem("quiz_submitted_success", "1");
+    } catch (e) {}
+  })();
+</script>
+{% endblock %}

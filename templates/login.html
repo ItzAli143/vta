@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+
+{% block title %}Login - Virtual Teaching Smart Assistant{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-4">
+            <div class="card shadow-lg">
+                <div class="card-header bg-primary text-white text-center">
+                    <h4 class="mb-0">
+                        <i class="fas fa-sign-in-alt"></i> Login
+                    </h4>
+                </div>
+                <div class="card-body p-4">
+                    <form id="loginForm" method="POST">
+                        <div class="mb-3">
+                            <label for="email" class="form-label">
+                                <i class="fas fa-id-card"></i> User ID
+                            </label>
+                            <input type="text" class="form-control" id="email" name="email" placeholder="Enter your User ID" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="password" class="form-label">
+                                <i class="fas fa-lock"></i> Password
+                            </label>
+                            <div class="input-group">
+                                <input type="password" class="form-control" id="password" name="password" placeholder="password" required>
+                                <button class="btn btn-outline-secondary" type="button" id="togglePassword">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+
+                        
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-sign-in-alt"></i> Login
+                            </button>
+                        </div>
+                    </form>
+                    
+                    <hr class="my-4">
+                    
+                    <!-- Help Section -->
+                    <div class="text-center">
+                        <small class="text-muted">
+                            <i class="fas fa-question-circle"></i> 
+                            Contact your administrator for login credentials
+                        </small>
+                    </div>
+                </div>
+                <div class="card-footer text-center bg-light">
+                    <small class="text-muted">
+                        <a href="{{ url_for('index') }}" class="text-decoration-none">
+                            <i class="fas fa-arrow-left"></i> Back to Home
+                        </a>
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Login page background color */
+body {
+    background-color: #005acd !important;
+    background-image: linear-gradient(135deg, #005acd 0%, #0066e6 100%) !important;
+    min-height: 100vh;
+}
+
+/* Enhance card appearance on colored background */
+.card {
+    border: none !important;
+    border-radius: 15px !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3) !important;
+}
+
+/* Adjust container padding for better spacing */
+.container {
+    padding-top: 5vh;
+    padding-bottom: 5vh;
+}
+
+/* Login header background color */
+.card-header.bg-primary {
+    background-color: #6dd7fd !important;
+    background-image: linear-gradient(135deg, #6dd7fd 0%, #5bc0de 100%) !important;
+    border-bottom: 2px solid #4db8d9 !important;
+    color: #2c3e50 !important;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Toggle password visibility
+    $('#togglePassword').click(function() {
+        const passwordField = $('#password');
+        const icon = $(this).find('i');
+        
+        if (passwordField.attr('type') === 'password') {
+            passwordField.attr('type', 'text');
+            icon.removeClass('fa-eye').addClass('fa-eye-slash');
+        } else {
+            passwordField.attr('type', 'password');
+            icon.removeClass('fa-eye-slash').addClass('fa-eye');
+        }
+    });
+    
+    // Handle form submission
+    $('#loginForm').submit(function(e) {
+        e.preventDefault();
+        
+        const formData = {
+            email: $('#email').val(),
+            password: $('#password').val()
+        };
+        
+        // Show loading state
+        const submitBtn = $(this).find('button[type="submit"]');
+        const originalText = submitBtn.html();
+        submitBtn.html('<i class="fas fa-spinner fa-spin"></i> Logging in...').prop('disabled', true);
+        
+        $.ajax({
+            url: '{{ url_for("login") }}',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(formData),
+            success: function(response) {
+                if (response.success) {
+                    // For superuser, ensure clean redirect with cache clearing
+                    if (response.role === 'superuser') {
+                        // Clear any cached content and force a clean redirect
+                        window.location.replace(response.redirect);
+                    } else {
+                        // Regular redirect for other roles
+                        window.location.href = response.redirect;
+                    }
+                } else {
+                    showAlert('error', response.message || 'Login failed');
+                    submitBtn.html(originalText).prop('disabled', false);
+                }
+            },
+            error: function(xhr) {
+                const response = xhr.responseJSON;
+                showAlert('error', response?.message || 'Login failed. Please try again.');
+                submitBtn.html(originalText).prop('disabled', false);
+            }
+        });
+    });
+});
+
+
+
+function showAlert(type, message) {
+    const alertClass = type === 'error' ? 'alert-danger' : 'alert-success';
+    const alertHtml = `
+        <div class="alert ${alertClass} alert-dismissible fade show" role="alert">
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    `;
+    
+    // Remove existing alerts
+    $('.alert').remove();
+    
+    // Add new alert
+    $('.card-body').prepend(alertHtml);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ quiz.title }} - Take Quiz</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/style.css') }}"
+    />
+    <style>
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        margin: 0;
+        padding: 20px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        color: #333;
+      }
+
+      .quiz-container {
+        max-width: 900px;
+        margin: 0 auto;
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        overflow: hidden;
+      }
+
+      .quiz-header {
+        background: linear-gradient(135deg, #4a5568 0%, #2d3748 100%);
+        color: white;
+        padding: 30px;
+        text-align: center;
+      }
+
+      .quiz-title {
+        font-size: 2.2em;
+        font-weight: 700;
+        margin: 0 0 10px 0;
+        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+      }
+
+      .quiz-course {
+        font-size: 1.2em;
+        margin: 10px 0;
+        opacity: 0.9;
+        font-weight: 500;
+      }
+
+      .quiz-marks {
+        font-size: 1.1em;
+        margin: 10px 0;
+        color: #ffd700;
+        font-weight: 600;
+      }
+
+      .quiz-form {
+        padding: 40px;
+      }
+
+      .questions-container {
+        display: flex;
+        flex-direction: column;
+        gap: 30px;
+      }
+
+      .question {
+        background: #f8f9fa;
+        border-radius: 12px;
+        padding: 25px;
+        border-left: 5px solid #667eea;
+        transition: all 0.3s ease;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      }
+
+      .question:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+      }
+
+      .question:last-child {
+        margin-bottom: 0;
+      }
+
+      .question-text {
+        font-size: 1.1em;
+        font-weight: 600;
+        margin-bottom: 20px;
+        line-height: 1.6;
+        color: #2d3748;
+      }
+
+      .question-marks {
+        color: #e53e3e;
+        font-weight: 700;
+        font-size: 0.95em;
+      }
+
+      .options-container {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin-top: 15px;
+      }
+
+      .option {
+        display: flex;
+        align-items: center;
+        padding: 12px 15px;
+        background: white;
+        border: 2px solid #e2e8f0;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+      }
+
+      .option:hover {
+        border-color: #667eea;
+        background: #f7fafc;
+      }
+
+      .option input[type="radio"] {
+        margin-right: 12px;
+        transform: scale(1.2);
+        accent-color: #667eea;
+      }
+
+      .option label {
+        cursor: pointer;
+        font-size: 1em;
+        line-height: 1.5;
+        color: #4a5568;
+      }
+
+      .submit-container {
+        text-align: center;
+        margin-top: 40px;
+        padding-top: 30px;
+        border-top: 2px solid #e2e8f0;
+      }
+
+      .submit-btn {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        padding: 15px 40px;
+        font-size: 1.1em;
+        font-weight: 600;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+      }
+
+      .submit-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+      }
+
+      .submit-btn:active {
+        transform: translateY(0);
+      }
+
+      .timer {
+        background: #fff3cd;
+        border: 1px solid #ffeaa7;
+        color: #856404;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        text-align: center;
+        font-weight: 600;
+      }
+
+      @media (max-width: 768px) {
+        body {
+          padding: 10px;
+        }
+
+        .quiz-container {
+          margin: 0;
+          border-radius: 10px;
+        }
+
+        .quiz-header {
+          padding: 20px;
+        }
+
+        .quiz-title {
+          font-size: 1.8em;
+        }
+
+        .quiz-form {
+          padding: 20px;
+        }
+
+        .question {
+          padding: 20px;
+        }
+
+        .question-text {
+          font-size: 1em;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="quiz-container">
+      <div class="quiz-header">
+        <h1 class="quiz-title">{{ quiz.title }}</h1>
+        <p class="quiz-course">COURSE: {{ quiz.course_name or 'General' }}</p>
+        <p class="quiz-marks">TOTAL MARKS: {{ quiz.marks or 'N/A' }}</p>
+        <div class="timer" id="timerDisplay">Time Remaining: --:--</div>
+      </div>
+
+      <form
+        class="quiz-form"
+        method="POST"
+        action="{{ url_for('submit_quiz', quiz_id=quiz.id) }}"
+      >
+        <input type="hidden" name="time_taken" id="time_taken" value="0" />
+        <input type="hidden" id="student_id" value="{{ student_id }}" />
+        <input
+          type="hidden"
+          id="quiz_time_limit"
+          value="{{ time_limit_minutes|default(0, true)|int }}"
+        />
+        <input
+          type="hidden"
+          id="student_dashboard_url"
+          value="{{ url_for('student_dashboard') }}"
+        />
+        <input type="hidden" id="quiz_id" value="{{ quiz.id }}" />
+        <div class="questions-container">
+          {% for question in questions %}
+          <div class="question">
+            <div class="question-text">
+              Question {{ loop.index }}: {{ question.question_text if
+              question.question_text else question.text }}
+              <span class="question-marks"
+                >Marks: {{ question.points if question.points else
+                (question.marks or 1) }}</span
+              >
+            </div>
+
+            {% if (question.question_type == 'mcq') or (question.option_a and
+            question.option_b) or (question.options and
+            (question.options|length) >= 2) %}
+            <div class="options-container">
+              {% if question.option_a %}
+              <div class="option">
+                <input
+                  type="radio"
+                  id="q{{ question.id }}_a"
+                  name="question_{{ question.id }}"
+                  value="a"
+                  required
+                />
+                <label for="q{{ question.id }}_a"
+                  >A) {{ question.option_a }}</label
+                >
+              </div>
+              {% endif %} {% if question.option_b %}
+              <div class="option">
+                <input
+                  type="radio"
+                  id="q{{ question.id }}_b"
+                  name="question_{{ question.id }}"
+                  value="b"
+                  required
+                />
+                <label for="q{{ question.id }}_b"
+                  >B) {{ question.option_b }}</label
+                >
+              </div>
+              {% endif %} {% if question.option_c %}
+              <div class="option">
+                <input
+                  type="radio"
+                  id="q{{ question.id }}_c"
+                  name="question_{{ question.id }}"
+                  value="c"
+                  required
+                />
+                <label for="q{{ question.id }}_c"
+                  >C) {{ question.option_c }}</label
+                >
+              </div>
+              {% endif %} {% if question.option_d %}
+              <div class="option">
+                <input
+                  type="radio"
+                  id="q{{ question.id }}_d"
+                  name="question_{{ question.id }}"
+                  value="d"
+                  required
+                />
+                <label for="q{{ question.id }}_d"
+                  >D) {{ question.option_d }}</label
+                >
+              </div>
+              {% endif %}
+
+              <!-- Fallback for legacy parsed content where options are dicts -->
+              {% if question.options and not question.option_a %} {% for option
+              in question.options %}
+              <div class="option">
+                <input
+                  type="radio"
+                  id="q{{ question.id }}_{{ loop.index }}"
+                  name="question_{{ question.id }}"
+                  value="{{ option.letter if option.letter else option }}"
+                  required
+                />
+                <label for="q{{ question.id }}_{{ loop.index }}">
+                  {{ option.text if option.text else option }}
+                </label>
+              </div>
+              {% endfor %} {% endif %}
+            </div>
+            {% else %}
+            <div class="text-answer">
+              <textarea
+                name="question_{{ question.id }}"
+                rows="4"
+                placeholder="Enter your answer here..."
+                style="
+                  width: 100%;
+                  padding: 12px;
+                  border: 2px solid #e2e8f0;
+                  border-radius: 8px;
+                  font-family: inherit;
+                  font-size: 1em;
+                  resize: vertical;
+                "
+                required
+              ></textarea>
+            </div>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+
+        <div class="submit-container">
+          <button type="submit" class="submit-btn" id="submitQuizBtn">
+            Submit Quiz
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <script>
+      const timeLimitMinutes =
+        parseInt(document.getElementById("quiz_time_limit").value, 10) || 0;
+      const studentDashboardUrl = document.getElementById(
+        "student_dashboard_url"
+      ).value;
+      const quizId = parseInt(document.getElementById("quiz_id").value, 10);
+      const studentId =
+        parseInt(document.getElementById("student_id").value, 10) || 0;
+      const progressKey =
+        "quiz_" + quizId + "_student_" + studentId + "_progress";
+      let remainingSeconds = timeLimitMinutes * 60;
+      let elapsedSeconds = 0;
+      let timerInterval = null;
+      let autoSubmitted = false;
+      let examStarted = false;
+
+      function formatTime(sec) {
+        const m = Math.floor(sec / 60)
+          .toString()
+          .padStart(2, "0");
+        const s = (sec % 60).toString().padStart(2, "0");
+        return `${m}:${s}`;
+      }
+
+      function updateTimer() {
+        if (remainingSeconds <= 0) {
+          document.getElementById("timerDisplay").textContent =
+            "Time Remaining: 00:00";
+          autoSubmit("Time up");
+          return;
+        }
+        remainingSeconds -= 1;
+        elapsedSeconds += 1;
+        document.getElementById(
+          "timerDisplay"
+        ).textContent = `Time Remaining: ${formatTime(remainingSeconds)}`;
+      }
+
+      function startTimer() {
+        if (!timeLimitMinutes || timeLimitMinutes <= 0) {
+          alert(
+            "Quiz time limit is not set by your teacher. Please contact your teacher."
+          );
+          window.location.href = studentDashboardUrl;
+          return;
+        }
+        document.getElementById(
+          "timerDisplay"
+        ).textContent = `Time Remaining: ${formatTime(remainingSeconds)}`;
+        timerInterval = setInterval(updateTimer, 1000);
+      }
+
+      async function enterFullscreen() {
+        const el = document.documentElement;
+        if (el.requestFullscreen) await el.requestFullscreen();
+        else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+        else if (el.msRequestFullscreen) await el.msRequestFullscreen();
+      }
+
+      function autoSubmit(reason) {
+        if (autoSubmitted) return;
+        autoSubmitted = true;
+        try {
+          clearInterval(timerInterval);
+        } catch (e) {}
+        document.getElementById("time_taken").value = elapsedSeconds;
+        // Prevent multiple submits
+        const form = document.querySelector(".quiz-form");
+        // Add reason marker to localStorage for teacher review
+        try {
+          localStorage.setItem("quiz_" + quizId + "_autosubmit_reason", reason);
+        } catch (e) {}
+        try {
+          window.removeEventListener("beforeunload", beforeUnloadHandler);
+        } catch (e) {}
+        form.submit();
+      }
+
+      // Security controls
+      function blockKeys(e) {
+        const blocked = ["Tab", "Escape", "F11", "F12", "PrintScreen"];
+        if (e.ctrlKey || e.metaKey || e.altKey || blocked.includes(e.key)) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }
+
+      document.addEventListener("contextmenu", (e) => e.preventDefault());
+      document.addEventListener("selectstart", (e) => e.preventDefault());
+      document.addEventListener("keydown", blockKeys, true);
+
+      // Prevent navigation
+      const beforeUnloadHandler = function (e) {
+        e.preventDefault();
+        e.returnValue = "";
+      };
+      window.addEventListener("beforeunload", beforeUnloadHandler);
+
+      // Auto-submit on focus loss or fullscreen exit
+      document.addEventListener("visibilitychange", function () {
+        if (!examStarted) return;
+        if (document.hidden) {
+          autoSubmit("Tab switch or minimize detected");
+        }
+      });
+      window.addEventListener("blur", function () {
+        if (!examStarted) return;
+        autoSubmit("Window focus lost");
+      });
+      document.addEventListener("fullscreenchange", function () {
+        if (!examStarted) return;
+        if (!document.fullscreenElement) {
+          autoSubmit("Exited fullscreen");
+        }
+      });
+
+      try {
+        if (window.top && window.top !== window && window.top.document) {
+          window.top.document.addEventListener("fullscreenchange", function () {
+            if (!examStarted) return;
+            try {
+              if (!window.top.document.fullscreenElement) {
+                autoSubmit("Exited fullscreen");
+              }
+            } catch (e) {}
+          });
+        }
+      } catch (e) {}
+
+      async function startExam() {
+        if (examStarted) return;
+        try {
+          await enterFullscreen();
+        } catch (e) {}
+        examStarted = true;
+        startTimer();
+        loadProgress();
+        document.querySelectorAll("input, textarea").forEach((input) => {
+          input.addEventListener("change", saveProgress);
+        });
+      }
+
+      // Auto-save functionality (optional)
+      function saveProgress() {
+        const formData = new FormData(document.querySelector(".quiz-form"));
+        const answers = {};
+
+        for (let [key, value] of formData.entries()) {
+          answers[key] = value;
+        }
+
+        localStorage.setItem(progressKey, JSON.stringify(answers));
+      }
+
+      // Load saved progress
+      function loadProgress() {
+        try {
+          localStorage.removeItem("quiz_" + quizId + "_progress");
+        } catch (e) {}
+        const savedVal = localStorage.getItem(progressKey);
+        if (savedVal) {
+          const answers = JSON.parse(savedVal);
+          for (let [key, value] of Object.entries(answers)) {
+            const input = document.querySelector(`[name="${key}"]`);
+            if (input) {
+              if (input.type === "radio") {
+                const radioInput = document.querySelector(
+                  `[name="${key}"][value="${value}"]`
+                );
+                if (radioInput) radioInput.checked = true;
+              } else {
+                input.value = value;
+              }
+            }
+          }
+        }
+      }
+
+      // Initialize
+      document.addEventListener("DOMContentLoaded", function () {
+        loadProgress();
+        document.querySelectorAll("input, textarea").forEach((input) => {
+          input.addEventListener("change", saveProgress);
+        });
+        try {
+          showNotification("Starting exam in full screen with countdown");
+        } catch (e) {
+          showExamToast("Starting exam in full screen with countdown");
+        }
+        startExam();
+        try {
+          document.addEventListener(
+            "click",
+            function once() {
+              if (!document.fullscreenElement) {
+                try {
+                  enterFullscreen();
+                } catch (e) {}
+              }
+              document.removeEventListener("click", once);
+            },
+            { once: true }
+          );
+        } catch (e) {}
+      });
+
+      function showExamToast(message) {
+        let c = document.getElementById("examToastContainer");
+        if (!c) {
+          c = document.createElement("div");
+          c.id = "examToastContainer";
+          c.style.cssText = "position:fixed;top:20px;right:20px;z-index:9999;";
+          document.body.appendChild(c);
+        }
+        const t = document.createElement("div");
+        t.style.cssText =
+          "background:#2d3748;color:#fff;padding:12px 16px;border-radius:8px;box-shadow:0 8px 25px rgba(0,0,0,.15);margin-bottom:10px;";
+        t.textContent = message;
+        c.appendChild(t);
+        setTimeout(() => {
+          try {
+            c.removeChild(t);
+          } catch (e) {}
+        }, 3500);
+      }
+
+      document
+        .querySelector(".quiz-form")
+        .addEventListener("submit", function () {
+          try {
+            localStorage.removeItem(progressKey);
+          } catch (e) {}
+          try {
+            document.getElementById("time_taken").value = elapsedSeconds;
+          } catch (e) {}
+          try {
+            clearInterval(timerInterval);
+          } catch (e) {}
+          autoSubmitted = true;
+          examStarted = false;
+          try {
+            const btn = document.getElementById("submitQuizBtn");
+            if (btn) {
+              btn.disabled = true;
+              btn.innerHTML =
+                '<i class="fas fa-spinner fa-spin"></i> Grading...';
+            }
+          } catch (e) {}
+          try {
+            let overlay = document.getElementById("submittingOverlay");
+            if (!overlay) {
+              overlay = document.createElement("div");
+              overlay.id = "submittingOverlay";
+              overlay.style.cssText =
+                "position:fixed;inset:0;background:rgba(255,255,255,0.8);display:flex;align-items:center;justify-content:center;z-index:9999;font-family:inherit;";
+              overlay.innerHTML =
+                '<div style="text-align:center;color:#1f2937"><div><i class="fas fa-spinner fa-spin" style="font-size:28px"></i></div><div style="margin-top:8px;font-weight:600">Grading… Please wait</div></div>';
+              document.body.appendChild(overlay);
+            } else {
+              overlay.style.display = "flex";
+            }
+          } catch (e) {}
+          try {
+            document.querySelector(".quiz-container").style.display = "none";
+          } catch (e) {}
+          try {
+            window.removeEventListener("beforeunload", beforeUnloadHandler);
+          } catch (e) {}
+        });
+    </script>
+  </body>
+</html>

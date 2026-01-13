@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+
+{% block title %}Welcome - Virtual Teaching Smart Assistant{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <!-- Hero Section -->
+            <div class="text-center mb-5">
+                <h1 class="display-4 fw-bold mb-4">
+                    <i class="fas fa-graduation-cap text-primary"></i>
+                    Virtual Teaching Smart Assistant
+                </h1>
+                <p class="lead text-muted mb-4">
+                    An advanced platform for educators and students featuring intelligent document processing, 
+                    automated quiz generation, and interactive learning experiences.
+                </p>
+                <a href="{{ url_for('login') }}" class="btn btn-primary btn-lg px-5 py-3">
+                    <i class="fas fa-sign-in-alt"></i> Get Started
+                </a>
+            </div>
+            
+            <!-- Features Section -->
+            <div class="row g-4 mb-5">
+                <div class="col-md-4">
+                    <div class="card h-100 text-center">
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <i class="fas fa-user-shield fa-3x text-primary"></i>
+                            </div>
+                            <h5 class="card-title">Superuser Management</h5>
+                            <p class="card-text">
+                                Complete administrative control with teacher management, 
+                                system monitoring, and activity tracking.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-4">
+                    <div class="card h-100 text-center">
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <i class="fas fa-chalkboard-teacher fa-3x text-success"></i>
+                            </div>
+                            <h5 class="card-title">Teacher Dashboard</h5>
+                            <p class="card-text">
+                                Manage students, upload documents, generate quizzes automatically, 
+                                and track student performance.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-4">
+                    <div class="card h-100 text-center">
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <i class="fas fa-user-graduate fa-3x text-info"></i>
+                            </div>
+                            <h5 class="card-title">Student Learning</h5>
+                            <p class="card-text">
+                                Interactive chatbot, document summarization, 
+                                quiz taking, and personalized learning experience.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Key Features -->
+            <div class="card mb-5">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="fas fa-star"></i> Key Features</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <ul class="list-unstyled">
+                                <li class="mb-2">
+                                    <i class="fas fa-check-circle text-success"></i>
+                                    <strong>Document Processing:</strong> PDF, Word, and text file support
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-check-circle text-success"></i>
+                                    <strong>AI Chatbot:</strong> Interactive Q&A based on uploaded documents
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-check-circle text-success"></i>
+                                    <strong>Auto Quiz Generation:</strong> Create quizzes from any document
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-check-circle text-success"></i>
+                                    <strong>Document Summarization:</strong> Instant content summaries
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <ul class="list-unstyled">
+                                <li class="mb-2">
+                                    <i class="fas fa-check-circle text-success"></i>
+                                    <strong>Role-based Access:</strong> Secure multi-user system
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-check-circle text-success"></i>
+                                    <strong>Performance Tracking:</strong> Detailed quiz results and analytics
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-check-circle text-success"></i>
+                                    <strong>Activity Monitoring:</strong> Complete system activity logs
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-check-circle text-success"></i>
+                                    <strong>Responsive Design:</strong> Works on all devices
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- User Roles -->
+            <div class="card">
+                <div class="card-header bg-secondary text-white">
+                    <h4 class="mb-0"><i class="fas fa-users"></i> User Roles</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="text-center">
+                                <i class="fas fa-user-shield fa-2x text-danger mb-2"></i>
+                                <h6>Superuser</h6>
+                                <small class="text-muted">
+                                    System administrator with full access to manage teachers and monitor all activities.
+                                </small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-center">
+                                <i class="fas fa-chalkboard-teacher fa-2x text-warning mb-2"></i>
+                                <h6>Teacher</h6>
+                                <small class="text-muted">
+                                    Educators who can manage students, create quizzes, and track performance.
+                                </small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-center">
+                                <i class="fas fa-user-graduate fa-2x text-primary mb-2"></i>
+                                <h6>Student</h6>
+                                <small class="text-muted">
+                                    Learners who can access chatbot, take quizzes, and upload documents.
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Demo Credentials Modal -->
+<div class="modal fade" id="demoCredentialsModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Demo Credentials</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-info">
+                    <h6>Superuser Accounts:</h6>
+                    <p class="mb-1"><strong>User ID:</strong> 1 <strong>Password:</strong> waqar@123</p>
+                    <p class="mb-0"><strong>User ID:</strong> 2 <strong>Password:</strong> nabeel@123</p>
+                </div>
+                <p class="text-muted small">
+                    Use these credentials to log in as a superuser and explore the system. 
+                    You can then create teacher and student accounts from the dashboard.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <a href="{{ url_for('login') }}" class="btn btn-primary">Go to Login</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Show demo credentials after a few seconds
+setTimeout(function() {
+    if (!localStorage.getItem('demo_shown')) {
+        $('#demoCredentialsModal').modal('show');
+        localStorage.setItem('demo_shown', 'true');
+    }
+}, 3000);
+</script>
+{% endblock %}

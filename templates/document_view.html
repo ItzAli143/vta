@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block title %}View Document - {{ document.original_filename or document.filename }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="mb-0">
+      <i class="fas fa-eye text-primary"></i>
+      Viewing: {{ document.title or document.original_filename or document.filename }}
+      <span class="badge bg-light text-dark ms-2">{{ ext|upper }}</span>
+    </h5>
+    <div>
+      <a class="btn btn-success" href="{{ download_url }}">
+        <i class="fas fa-download"></i> Download
+      </a>
+    </div>
+  </div>
+
+  <div id="viewerContainer" class="border" style="min-height: 70vh; background: #fff; overflow: auto;" data-file-url="{{ file_url }}" data-ext="{{ ext }}"></div>
+
+  <div id="viewerFallback" class="alert alert-warning mt-3" style="display: none;"></div>
+</div>
+
+<!-- Lightweight JS libs for docx/pptx viewing -->
+<script src="https://unpkg.com/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://unpkg.com/docx-preview@0.3.7/dist/docx-preview.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pptx-preview@latest/dist/pptx-preview.min.js"></script>
+
+<script>
+  (function() {
+    const container = document.getElementById('viewerContainer');
+    const fallback = document.getElementById('viewerFallback');
+    const fileUrl = container.dataset.fileUrl;
+    const ext = container.dataset.ext;
+
+    function showFallback(message) {
+      fallback.style.display = 'block';
+      fallback.innerHTML = `<i class="fas fa-info-circle"></i> ${message}`;
+    }
+
+
+    async function fetchArrayBuffer(url) {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('Failed to fetch document');
+      return await res.arrayBuffer();
+    }
+
+    // Render based on extension
+    switch (ext) {
+      case 'pdf': {
+        const iframe = document.createElement('iframe');
+        iframe.src = fileUrl;
+        iframe.style.width = '100%';
+        iframe.style.height = '80vh';
+        iframe.setAttribute('frameborder', '0');
+        container.appendChild(iframe);
+        break;
+      }
+      case 'txt': {
+        fetch(fileUrl).then(r => r.text()).then(text => {
+          const pre = document.createElement('pre');
+          pre.style.whiteSpace = 'pre-wrap';
+          pre.style.fontFamily = 'monospace';
+          pre.textContent = text;
+          container.appendChild(pre);
+        }).catch(() => showFallback('Unable to preview text file. Please download.'));
+        break;
+      }
+      case 'png': case 'jpg': case 'jpeg': case 'gif': case 'webp': {
+        const img = document.createElement('img');
+        img.src = fileUrl;
+        img.style.maxWidth = '100%';
+        img.style.height = 'auto';
+        container.appendChild(img);
+        break;
+      }
+      case 'docx': {
+        if (!window.docx) {
+          showFallback('DOCX viewer library failed to load. Please check internet connection or download the file.');
+          break;
+        }
+        fetchArrayBuffer(fileUrl).then(buf => {
+          const opts = Object.assign((docx && docx.defaultOptions) || {}, { breakPages: true });
+          docx.renderAsync(buf, container, null, opts);
+        }).catch(() => showFallback('Unable to preview DOCX. Please download.'));
+        break;
+      }
+      case 'pptx': {
+        if (!window.PPTX) {
+          showFallback('PPTX viewer library failed to load. Please check internet connection or download the file.');
+          break;
+        }
+        // pptx-preview converts slides to HTML
+        fetchArrayBuffer(fileUrl).then(buf => {
+          try {
+            window.PPTX.render(buf, container);
+          } catch (e) {
+            showFallback('Unable to preview PPTX. Please download.');
+          }
+        }).catch(() => showFallback('Unable to preview PPTX. Please download.'));
+        break;
+      }
+      case 'doc': {
+        showFallback('Legacy DOC format is not supported for inline preview. Please download or upload as DOCX.');
+        break;
+      }
+      case 'ppt': {
+        showFallback('Legacy PPT format is not supported for inline preview. Please download or upload as PPTX.');
+        break;
+      }
+      default: {
+        // Try iframe as generic fallback
+        const iframe = document.createElement('iframe');
+        iframe.src = fileUrl;
+        iframe.style.width = '100%';
+        iframe.style.height = '80vh';
+        iframe.setAttribute('frameborder', '0');
+        container.appendChild(iframe);
+        showFallback('If the file does not render, use Download to open it.');
+      }
+    }
+  })();
+
+</script>
+{% endblock %}

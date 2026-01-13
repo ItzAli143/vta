@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: vta-app
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    envVars:
+      - key: UPLOAD_FOLDER
+        value: /var/data/uploads
+    disk:
+      name: vta-data
+      mountPath: /var/data
+      sizeGB: 5

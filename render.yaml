@@ -2,8 +2,8 @@ services:
   - type: web
     name: vta-app
     env: python
-    buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn app:app
+    buildCommand: bash scripts/build.sh
+    startCommand: gunicorn -c config/gunicorn.conf.py app:app --bind 0.0.0.0:$PORT
     envVars:
       - key: UPLOAD_FOLDER
         value: /var/data/uploads

@@ -15,4 +15,5 @@ COPY . /app
 RUN python -m whitenoise.compress public/
 
 EXPOSE 10000
-CMD ["gunicorn", "-c", "config/gunicorn.conf.py", "app:app", "--bind", "0.0.0.0:$PORT"]
+# Use shell form so ${PORT} is expanded at runtime (Render sets PORT)
+CMD gunicorn -c config/gunicorn.conf.py app:app --bind 0.0.0.0:${PORT:-10000}

@@ -4,11 +4,14 @@ services:
     env: python
     buildCommand: bash scripts/build.sh
     startCommand: gunicorn -c config/gunicorn.conf.py app:app --bind 0.0.0.0:$PORT
+    preDeployCommand: python scripts/predeploy_migrate.py
     envVars:
       - key: UPLOAD_FOLDER
         value: /var/data/uploads
       - key: PYTHON_VERSION
         value: 3.12.5
+      - key: SEED_DEMO
+        value: true
     disk:
       name: vta-data
       mountPath: /var/data

@@ -1,11 +1,22 @@
+import os
 from app import app, db, bcrypt, User, Document, Quiz, Question, QuizResult, ChatHistory, ActivityLog, Superuser, Teacher, Student, Admin, Assignment
 
 def init_database():
-    """Initialize database with superuser, teacher, and student accounts"""
     with app.app_context():
-        # Drop all tables and recreate them
-        db.drop_all()
-        db.create_all()
+        safe = os.getenv("SAFE_SEED", "false").lower() == "true"
+        if safe:
+            db.create_all()
+            existing_any = (
+                db.session.query(Admin).first() or
+                db.session.query(Superuser).first() or
+                db.session.query(Teacher).first() or
+                db.session.query(Student).first()
+            )
+            if existing_any:
+                return
+        else:
+            db.drop_all()
+            db.create_all()
         
         # Create superusers for different departments
         superuser1 = Superuser(

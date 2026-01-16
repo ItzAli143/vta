@@ -29,6 +29,13 @@ def main():
             db.create_all()
         print("[INFO] Tables ensured.")
 
+    seed = os.getenv("SEED_DEMO", "false").lower()
+    if seed == "true":
+        print("[INFO] Seeding demo data")
+        os.environ["SAFE_SEED"] = "true"
+        import init_database
+        init_database.init_database()
+
 if __name__ == "__main__":
     try:
         main()

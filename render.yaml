@@ -10,6 +10,8 @@ services:
         value: /var/data/uploads
       - key: PYTHON_VERSION
         value: 3.12.5
+      - key: MIGRATION_STRATEGY
+        value: reset
       - key: SEED_DEMO
         value: true
     disk:

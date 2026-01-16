@@ -19,20 +19,28 @@ def main():
         print("[INFO] Skipping migrations due to MIGRATION_STRATEGY=skip")
         return
 
-    if has_versions():
-        print("[INFO] Alembic versions detected. Upgrading to head.")
-        run("alembic upgrade head")
-    else:
-        print("[INFO] No Alembic versions found. Ensuring tables via SQLAlchemy create_all().")
-        from app import app, db
-        with app.app_context():
+    from app import app, db
+    with app.app_context():
+        if strategy == "reset":
+            print("[INFO] Resetting database schema")
+            try:
+                db.drop_all()
+            except Exception:
+                pass
             db.create_all()
+        else:
+            if has_versions():
+                print("[INFO] Alembic versions detected. Upgrading to head.")
+                run("alembic upgrade head")
+            else:
+                print("[INFO] No Alembic versions found. Ensuring tables via SQLAlchemy create_all().")
+                db.create_all()
         print("[INFO] Tables ensured.")
 
     seed = os.getenv("SEED_DEMO", "false").lower()
-    if seed == "true":
+    if seed in ("true", "force"):
         print("[INFO] Seeding demo data")
-        os.environ["SAFE_SEED"] = "true"
+        os.environ["SAFE_SEED"] = "false" if seed == "force" or strategy == "reset" else "true"
         import init_database
         init_database.init_database()
 

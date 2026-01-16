@@ -57,15 +57,7 @@ login_manager.login_view = 'login'
 # Create upload directory if it doesn't exist
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
-@app.before_first_request
-def _ensure_db_tables():
-    try:
-        db.create_all()
-    except:
-        try:
-            db.session.rollback()
-        except:
-            pass
+pass
 
 def role_required(role):
     def decorator(f):
@@ -91,6 +83,15 @@ def role_required(role):
 # Import and initialize models after app initialization to avoid circular imports
 from models import create_models
 User, Document, Quiz, Question, QuizResult, ChatHistory, ActivityLog, Superuser, Teacher, Student, StudentQuizResult, CourseAssignment, CourseStudentAssignment, Notification, StudentNotification, Announcement, AnnouncementDelivery, Assignment, Admin, AssignmentSubmission, AssignmentComment, AssignmentSolution, CopiedAssignment, QuizAccessSetting, AIQuizFeedback = create_models(db)
+
+try:
+    with app.app_context():
+        db.create_all()
+except:
+    try:
+        db.session.rollback()
+    except:
+        pass
 
 _teacher_quiz_event_queues = {}
 

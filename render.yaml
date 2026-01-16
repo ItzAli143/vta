@@ -10,6 +10,10 @@ services:
         value: /var/data/uploads
       - key: PYTHON_VERSION
         value: 3.12.5
+      - key: DATABASE_URL
+        value: sqlite:////var/data/virtual_teaching_assistant.db
+      - key: USE_EXISTING_SQLITE
+        value: true
       - key: MIGRATION_STRATEGY
         value: reset
       - key: SEED_DEMO

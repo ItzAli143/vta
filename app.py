@@ -47,6 +47,16 @@ app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['UPLOAD_FOLDER'] = os.getenv('UPLOAD_FOLDER', 'uploads')
 app.config['MAX_CONTENT_LENGTH'] = 10 * 1024 * 1024  # 10MB max file size to match frontend
 
+# Ensure SQLite directory exists when using local file DB
+try:
+    if _db_url.startswith('sqlite:///'):
+        _sqlite_path = _db_url.replace('sqlite:///', '', 1)
+        _sqlite_dir = os.path.dirname(_sqlite_path)
+        if _sqlite_dir:
+            os.makedirs(_sqlite_dir, exist_ok=True)
+except:
+    pass
+
 # Initialize extensions
 db = SQLAlchemy(app)
 bcrypt = Bcrypt(app)

@@ -78,11 +78,31 @@ def init_database():
             superuser_id=superuser2.id,  # Associate with second superuser
             plain_password='teacher123'
         )
+
+        # Additional teachers from documented credentials
+        teacher4 = Teacher(
+            teacher_id='AI-T03',
+            name='Umaira Khurshid',
+            email='umaira12@gmail.com',
+            password=bcrypt.generate_password_hash('teacher123').decode('utf-8'),
+            superuser_id=superuser1.id,
+            plain_password='teacher123'
+        )
+        teacher5 = Teacher(
+            teacher_id='AI-T04',
+            name='Ammar Khalil',
+            email='ammar12345',
+            password=bcrypt.generate_password_hash('teacher123').decode('utf-8'),
+            superuser_id=superuser1.id,
+            plain_password='teacher123'
+        )
         
         # Add teachers to database first so we can reference them
         db.session.add(teacher1)
         db.session.add(teacher2)
         db.session.add(teacher3)
+        db.session.add(teacher4)
+        db.session.add(teacher5)
         db.session.commit()  # Commit to get IDs
         
         # Create demo students
@@ -111,6 +131,19 @@ def init_database():
                 plain_password='student123'
             )
             students.append(student)
+
+        # Additional student from documented credentials
+        student_ai01 = Student(
+            name='Amman Ali',
+            student_id='AI-01',
+            roll_no='31',
+            password=bcrypt.generate_password_hash('student123').decode('utf-8'),
+            session='2021-2025',
+            superuser_id=superuser1.id,
+            teacher_id=teacher1.id,
+            plain_password='student123'
+        )
+        students.append(student_ai01)
         
         # Add students to database
         for student in students:
@@ -130,10 +163,13 @@ def init_database():
         print("1. Prof. Ahmed Khan (Teacher ID: AI-T01) - Password: teacher123")
         print("2. Dr. Sarah Wilson (Teacher ID: AI-T02) - Password: teacher123")
         print("3. Prof. Michael Brown (Teacher ID: DA-T01) - Password: teacher123")
+        print("4. Umaira Khurshid (Teacher ID: AI-T03) - Password: teacher123")
+        print("5. Ammar Khalil (Teacher ID: AI-T04) - Password: teacher123")
         
         print("\nStudent accounts created:")
         for i, (name, student_id, roll_no) in enumerate(students_data, 5):
             print(f"{i-4}. {name} (Student ID: {student_id}, Roll: {roll_no}) - ID: {i}, Password: student123")
+        print("Additional: Amman Ali (Student ID: AI-01, Roll: 31) - Password: student123")
 
 if __name__ == '__main__':
     init_database()
